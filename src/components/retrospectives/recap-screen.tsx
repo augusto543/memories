@@ -69,7 +69,7 @@ export function RecapScreen({ data, milestones, places, memoryOptions, today, st
   const anniversaryCount = startedOn ? Math.max(1, Number(today.slice(0, 4)) - Number(startedOn.slice(0, 4)) + 1) : 0;
 
   return (
-    <div className="space-y-8 pb-24">
+    <div className="space-y-8 pb-6">
       <header className="space-y-2">
         <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Retrospectivas</p>
         <h1 className="font-display text-4xl md:text-5xl">{data.shared ? "Nossa história em capítulos" : "Sua história em capítulos"}</h1>
@@ -106,6 +106,7 @@ export function RecapScreen({ data, milestones, places, memoryOptions, today, st
         <>
           <RecapHero data={data} />
           <Stats data={data} />
+          <CardCta href={cardHref} label={data.label} />
 
           {data.photos.length > 0 && (
             <section aria-labelledby="recap-photos" className="space-y-3">
@@ -212,6 +213,7 @@ export function RecapScreen({ data, milestones, places, memoryOptions, today, st
           </section>
 
           <Details data={data} />
+          <CardCta href={cardHref} label={data.label} hint="Usa as fotos, o momento e a frase escolhidos acima." />
         </>
       )}
 
@@ -238,19 +240,22 @@ export function RecapScreen({ data, milestones, places, memoryOptions, today, st
         </section>
       )}
 
-      {!data.empty && (
-        <div className="fixed inset-x-0 bottom-20 z-30 px-4 md:bottom-8">
-          <div className="mx-auto flex max-w-xl items-center gap-3 rounded-2xl border bg-background/90 p-2 pl-4 shadow-lg backdrop-blur">
-            <p className="min-w-0 flex-1 truncate text-sm">
-              <span className="text-muted-foreground">Card de </span>{data.label}
-            </p>
-            <Link href={cardHref}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground">
-              <WandSparkles className="size-4" /> Criar card
-            </Link>
-          </div>
-        </div>
-      )}
+    </div>
+  );
+}
+
+/** Atalho para o editor, no fluxo da página (nunca fica sob o menu inferior). */
+function CardCta({ href, label, hint }: { href: string; label: string; hint?: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3 pl-4">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm"><span className="text-muted-foreground">Card de </span>{label}</p>
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      </div>
+      <Link href={href}
+        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground">
+        <WandSparkles className="size-4" /> Criar card
+      </Link>
     </div>
   );
 }
