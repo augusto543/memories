@@ -192,8 +192,11 @@ from public.couple_invites;
 -- 4. Espaços pessoais para registros antigos (privados até o autor decidir)
 -- =============================================================================
 
-create temp table _legacy_space on commit drop as
-select u.user_id, gen_random_uuid() as space_id
+-- Sem tabela temporária: o SQL Editor do Supabase pode executar cada comando
+-- separadamente. Os espaços is_legacy criados aqui (um por usuário) servem
+-- de mapa usuário -> espaço pessoal nos passos seguintes.
+insert into public.spaces (name, created_by, is_legacy)
+select 'Memórias anteriores', u.user_id, true
 from (
   select user_id from public.dates
   union select user_id from public.notes
@@ -201,13 +204,9 @@ from (
   union select user_id from public.special_events where couple_id is null
 ) u;
 
-insert into public.spaces (id, name, created_by, is_legacy)
-select l.space_id, 'Memórias anteriores', l.user_id, true
-from _legacy_space l;
-
 insert into public.space_members (space_id, user_id, role)
-select l.space_id, l.user_id, 'owner'
-from _legacy_space l;
+select s.id, s.created_by, 'owner'
+from public.spaces s where s.is_legacy;
 
 -- =============================================================================
 -- 5. space_id em todo o conteúdo
@@ -216,7 +215,7 @@ from _legacy_space l;
 -- Encontros (user_id permanece como autor original)
 alter table public.dates add column space_id uuid references public.spaces(id);
 update public.dates d set space_id = l.space_id
-from _legacy_space l where l.user_id = d.user_id;
+from (select s.created_by as user_id, s.id as space_id from public.spaces s where s.is_legacy) l where l.user_id = d.user_id;
 alter table public.dates alter column space_id set not null;
 comment on column public.dates.user_id is 'Autor original do encontro.';
 create index dates_space_active_idx
@@ -225,7 +224,7 @@ create index dates_space_active_idx
 -- Notas
 alter table public.notes add column space_id uuid references public.spaces(id);
 update public.notes n set space_id = l.space_id
-from _legacy_space l where l.user_id = n.user_id;
+from (select s.created_by as user_id, s.id as space_id from public.spaces s where s.is_legacy) l where l.user_id = n.user_id;
 alter table public.notes alter column space_id set not null;
 comment on column public.notes.user_id is 'Autor da nota.';
 create index notes_space_active_idx
@@ -234,7 +233,7 @@ create index notes_space_active_idx
 -- Tags: namespace por espaço
 alter table public.tags add column space_id uuid references public.spaces(id);
 update public.tags t set space_id = l.space_id
-from _legacy_space l where l.user_id = t.user_id;
+from (select s.created_by as user_id, s.id as space_id from public.spaces s where s.is_legacy) l where l.user_id = t.user_id;
 alter table public.tags alter column space_id set not null;
 alter table public.tags drop constraint if exists tags_user_id_name_key;
 alter table public.tags add constraint tags_space_id_name_key unique (space_id, name);
@@ -253,7 +252,7 @@ create index photos_storage_path_idx on public.photos(storage_path);
 alter table public.special_events add column space_id uuid references public.spaces(id);
 update public.special_events e set space_id = e.couple_id where e.couple_id is not null;
 update public.special_events e set space_id = l.space_id
-from _legacy_space l where e.couple_id is null and l.user_id = e.user_id;
+from (select s.created_by as user_id, s.id as space_id from public.spaces s where s.is_legacy) l where e.couple_id is null and l.user_id = e.user_id;
 alter table public.special_events alter column space_id set not null;
 comment on column public.special_events.couple_id is 'Legado (modelo casal). Use space_id.';
 create index special_events_space_active_idx
@@ -675,7 +674,7 @@ begin
   for r in
     select cm.user_id, cm.couple_id, l.space_id as legacy_id
     from public.couple_members cm
-    join _legacy_space l on l.user_id = cm.user_id
+    join (select s.created_by as user_id, s.id as space_id from public.spaces s where s.is_legacy) l on l.user_id = cm.user_id
     where cm.share_previous
   loop
     perform public._space_move_records(
