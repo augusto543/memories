@@ -1,4 +1,4 @@
-import { BarChart3, Compass, Heart, BookHeart, LogOut } from "lucide-react";
+import { BarChart3, Compass, Heart, BookHeart, LogOut, MessagesSquare, StickyNote, UserRound } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/actions/auth";
@@ -52,7 +52,16 @@ export async function UserMenu() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
+          <Link href="/profile"><UserRound className="size-4" /><span>Meu perfil</span></Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link href="/spaces"><Heart className="size-4" /><span>Espaços</span></Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/notes"><StickyNote className="size-4" /><span>Notas</span></Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/interactions"><MessagesSquare className="size-4" /><span>Entre nós</span></Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/dashboard"><BarChart3 className="size-4" /><span>Resumo</span></Link>

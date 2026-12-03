@@ -13,6 +13,8 @@ export interface SpaceMember {
   role: "owner" | "member";
   joinedAt: string;
   leftAt: string | null;
+  /** Aniversário (YYYY-MM-DD), só para participantes ativos. */
+  birthday: string | null;
 }
 
 export interface SpaceInvite {
@@ -54,6 +56,7 @@ export async function getSpaceMembers(spaceId: string): Promise<SpaceMember[]> {
     role: m.role,
     joinedAt: m.joined_at,
     leftAt: m.left_at,
+    birthday: m.birthday ?? null,
   }));
 }
 

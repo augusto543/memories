@@ -1,31 +1,24 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import {
-  Calendar,
-  CalendarDays,
-  MessagesSquare,
-  Compass,
-  BookHeart,
-  Camera,
-  Hash,
-  Heart,
-  MapPin,
-  Sparkles,
-  Star,
-  Trophy,
-} from "lucide-react";
-import { getHomeData } from "@/lib/queries/home";
+import { getHomeOverview } from "@/lib/queries/home";
+import { getMilestones } from "@/lib/queries/recap";
+import { dayDifference } from "@/lib/calendar";
+import { HomeMilestone } from "@/components/home/home-milestone";
 import { getRecentNotes } from "@/lib/queries/notes";
-import { getDueReminders } from "@/lib/queries/reminders";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 import { HomeBackground } from "@/components/home/home-background";
-import { HeroCountdown } from "@/components/home/hero-countdown";
-import { PremiumStatCard } from "@/components/home/premium-stat-card";
+import { SpaceHero } from "@/components/home/space-hero";
+import { QuickMemory } from "@/components/home/quick-memory";
+import { StorySummary } from "@/components/home/story-summary";
+import { ReliveSection } from "@/components/home/relive-section";
+import { UpcomingStrip } from "@/components/home/upcoming-strip";
+import { HomeCapsules } from "@/components/home/home-capsules";
+import { HomeShortcuts } from "@/components/home/home-shortcuts";
+import { HomeViewTracker } from "@/components/home/home-view-tracker";
 import { NoteComposer } from "@/components/home/note-composer";
 import { NotesList } from "@/components/home/notes-list";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatRating } from "@/lib/utils";
-import { requireActiveSpace } from "@/lib/spaces/active-space";
 
 export const metadata: Metadata = { title: "Início" };
 
@@ -35,54 +28,20 @@ export default async function HomePage() {
   return (
     <>
       <HomeBackground />
-
-      <div className="space-y-16 md:space-y-24 pt-2 md:pt-6">
-        <Suspense fallback={<HeroSkeleton />}>
-          <HeroSection />
+      <HomeViewTracker />
+      <div className="space-y-12 md:space-y-16 pt-0 md:pt-2">
+        <Suspense fallback={<HomeSkeleton />}>
+          <HomeContent />
         </Suspense>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Link href="/calendar" className="rounded-2xl border bg-card/70 p-5 transition hover:border-primary/40">
-            <CalendarDays className="size-6 text-primary mb-2" />
-            <h2 className="font-display text-xl">Nosso calendário</h2>
-            <p className="text-xs text-muted-foreground">Datas especiais e lembretes.</p>
-          </Link>
-          <Link href="/interactions" className="rounded-2xl border bg-card/70 p-5 transition hover:border-primary/40">
-            <MessagesSquare className="size-6 text-primary mb-2" />
-            <h2 className="font-display text-xl">Entre nós</h2>
-            <p className="text-xs text-muted-foreground">Perguntas semanais e conversas do espaço.</p>
-          </Link>
-          <Link href="/dreams" className="rounded-2xl border bg-card/70 p-5 transition hover:border-primary/40">
-            <Compass className="size-6 text-primary mb-2" />
-            <h2 className="font-display text-xl">Sonhos e planos</h2>
-            <p className="text-xs text-muted-foreground">Experiências que queremos viver juntos.</p>
-          </Link>
-          <Link href="/retrospectives" className="rounded-2xl border bg-card/70 p-5 transition hover:border-primary/40">
-            <BookHeart className="size-6 text-primary mb-2" />
-            <h2 className="font-display text-xl">Retrospectivas</h2>
-            <p className="text-xs text-muted-foreground">Resumos de meses e anos para guardar ou compartilhar.</p>
-          </Link>
-        </div>
-
-        <Suspense fallback={null}>
-          <HomeReminders />
-        </Suspense>
-
-        <section className="space-y-5">
-          <SectionTitle eyebrow="momentos" title="nossas notinhas" />
+        <section className="space-y-5" aria-labelledby="notes-title">
+          <header>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">No dia a dia</p>
+            <h2 id="notes-title" className="font-display text-3xl md:text-4xl">Notinhas</h2>
+          </header>
           {space.canWrite && <NoteComposer />}
-          <Suspense fallback={<NotesSkeleton />}>
+          <Suspense fallback={<Skeleton className="h-32 rounded-2xl shimmer" />}>
             <NotesSection viewerId={space.viewerId} canWrite={space.canWrite} />
-          </Suspense>
-        </section>
-
-        <section className="space-y-5">
-          <SectionTitle
-            eyebrow="memórias"
-            title="nossa história em números"
-          />
-          <Suspense fallback={<StatsSkeleton />}>
-            <StatsSection />
           </Suspense>
         </section>
       </div>
@@ -90,36 +49,70 @@ export default async function HomePage() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* sections                                                            */
-/* ------------------------------------------------------------------ */
-
-async function HeroSection() {
-  const data = await getHomeData();
+async function HomeContent() {
+  const [h, milestones] = await Promise.all([getHomeOverview(), getMilestones()]);
+  // Só destaca marcos dos últimos 30 dias.
+  const recentMilestone = milestones.milestones.find((m) => dayDifference(m.day, h.today) <= 30) ?? null;
+  const viewer = h.members.find((m) => m.isViewer);
   return (
-    <HeroCountdown
-      targetAt={data.nextDateAt}
-      sinceAt={data.firstDateAt}
-    />
-  );
-}
+    <>
+      <SpaceHero
+        spaceId={h.space.id}
+        name={h.space.name}
+        coverUrl={h.coverUrl}
+        members={h.members}
+        shared={h.shared}
+        canWrite={h.space.canWrite}
+        today={h.today}
+        greeting={h.greeting}
+        phrase={h.phrase}
+        together={h.together}
+        startedOn={h.space.startedOn}
+        viewerFirstName={viewer?.firstName ?? ""}
+      />
 
-async function HomeReminders() {
-  const reminders = await getDueReminders();
-  if (!reminders.length) return null;
-  return (
-    <section aria-label="Lembretes de datas especiais" className="rounded-2xl border border-primary/30 bg-primary/5 p-5 space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-xl">Datas chegando 💗</h2>
-        <Link href="/calendar" className="text-sm underline text-primary">Ver calendário</Link>
-      </div>
-      {reminders.slice(0, 3).map((item) => (
-        <p key={item.id} className="text-sm">
-          <strong>{item.title}</strong> — {item.daysUntil === 0
-            ? "é hoje!" : "faltam " + item.daysUntil + (item.daysUntil === 1 ? " dia" : " dias")}
-        </p>
-      ))}
-    </section>
+      {h.space.canWrite && <QuickMemory spaceId={h.space.id} today={h.today} />}
+
+      {h.hasMemories ? (
+        <>
+          <StorySummary stats={h.stats} shared={h.shared} />
+          <HomeMilestone milestone={recentMilestone} />
+          <ReliveSection items={h.relive} shared={h.shared} />
+        </>
+      ) : (
+        <section className="rounded-3xl border border-dashed p-8 md:p-10 text-center space-y-3">
+          <p className="font-display text-3xl">A primeira página ainda está em branco</p>
+          <p className="mx-auto max-w-md text-sm text-muted-foreground">
+            {h.shared
+              ? "Registrem um momento, mesmo que simples. Com o tempo, este espaço vai trazer de volta as lembranças de vocês nos dias certos."
+              : "Registre um momento, mesmo que simples. Com o tempo, este espaço vai trazer suas lembranças de volta nos dias certos."}
+          </p>
+          {h.space.canWrite && (
+            <Link href="/dates/new" className="inline-block text-sm text-primary underline">Prefere o cadastro completo?</Link>
+          )}
+        </section>
+      )}
+
+      <UpcomingStrip items={h.upcoming} serverNow={h.serverNow} />
+
+      <HomeCapsules
+        ready={h.capsules.ready}
+        soon={h.capsules.soon}
+        preparing={h.capsules.preparing}
+        total={h.capsules.total}
+        canWrite={h.space.canWrite}
+        serverNow={h.serverNow}
+        shared={h.shared}
+      />
+
+      {!viewer?.birthday && (
+        <Link href="/profile" className="block rounded-2xl border border-dashed p-4 text-sm text-muted-foreground hover:border-primary/40">
+          Adicione seu aniversário para ele aparecer nas próximas datas{h.shared ? " de vocês" : ""}.
+        </Link>
+      )}
+
+      <HomeShortcuts hasMemories={h.hasMemories} canWrite={h.space.canWrite} shared={h.shared} />
+    </>
   );
 }
 
@@ -128,110 +121,15 @@ async function NotesSection({ viewerId, canWrite }: { viewerId: string; canWrite
   return <NotesList notes={notes} viewerId={viewerId} canWrite={canWrite} />;
 }
 
-async function StatsSection() {
-  const s = await getHomeData();
-
+function HomeSkeleton() {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4 stagger">
-      <PremiumStatCard
-        label="encontros"
-        value={s.totalDates}
-        icon={Heart}
-        emphasis
-      />
-      <PremiumStatCard
-        label="dias juntos"
-        value={s.daysTogether ?? "—"}
-        icon={Calendar}
-        hint={s.firstDateAt ? "desde o primeiro" : undefined}
-      />
-      <PremiumStatCard
-        label="nota média"
-        value={formatRating(s.averageRating)}
-        icon={Star}
-        hint={s.averageRating != null ? "de 1 a 10" : "sem avaliações"}
-      />
-      <PremiumStatCard
-        label="fotos"
-        value={s.totalPhotos}
-        icon={Camera}
-      />
-      <PremiumStatCard
-        label="cidade favorita"
-        value={s.topCity ?? "—"}
-        icon={MapPin}
-      />
-      <PremiumStatCard
-        label="tag mais usada"
-        value={s.topTag ?? "—"}
-        icon={Hash}
-      />
-      <PremiumStatCard
-        label="melhor encontro"
-        value={s.bestDate?.title ?? "—"}
-        href={s.bestDate ? `/dates/${s.bestDate.id}` : undefined}
-        hint={s.bestDate ? `nota ${s.bestDate.rating}` : undefined}
-        icon={Trophy}
-      />
-      <PremiumStatCard
-        label="sequência"
-        value={s.currentStreak > 0 ? `${s.currentStreak}` : "—"}
-        hint={s.currentStreak > 0 ? "meses consecutivos" : "sem sequência ativa"}
-        icon={Sparkles}
-      />
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* primitives + skeletons                                              */
-/* ------------------------------------------------------------------ */
-
-function SectionTitle({
-  eyebrow,
-  title,
-}: {
-  eyebrow: string;
-  title: string;
-}) {
-  return (
-    <header className="flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-[0.2em] text-primary/80 font-medium">
-        {eyebrow}
-      </span>
-      <h2 className="font-display italic text-3xl md:text-5xl text-gradient">
-        {title}
-      </h2>
-    </header>
-  );
-}
-
-function HeroSkeleton() {
-  return (
-    <div className="py-12 flex flex-col items-center gap-3">
-      <Skeleton className="h-3 w-32 rounded-full" />
-      <Skeleton className="h-24 md:h-40 w-3/4 rounded-2xl shimmer" />
-      <Skeleton className="h-3 w-48 rounded-full" />
-    </div>
-  );
-}
-
-function NotesSkeleton() {
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      {Array.from({ length: 3 }).map((_, i) => (
-        <Skeleton key={i} className="h-32 rounded-2xl shimmer" />
-      ))}
-    </div>
-  );
-}
-
-function StatsSkeleton() {
-  return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
-      {Array.from({ length: 8 }).map((_, i) => (
-        <Skeleton key={i} className="h-32 md:h-36 rounded-2xl shimmer" />
-      ))}
+    <div className="space-y-6">
+      <Skeleton className="-mx-4 md:mx-0 h-[22rem] md:h-[26rem] md:rounded-[2rem] shimmer" />
+      <Skeleton className="h-20 rounded-3xl shimmer" />
+      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+        {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl shimmer" />)}
+      </div>
+      <Skeleton className="h-72 rounded-3xl shimmer" />
     </div>
   );
 }

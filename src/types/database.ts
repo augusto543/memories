@@ -202,6 +202,8 @@ export type Database = {
       };
       spaces: {
         Row: {
+          started_on: string | null;
+          plan_id: string;
           id: string;
           name: string;
           cover_path: string | null;
@@ -213,6 +215,8 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          started_on?: string | null;
+          plan_id?: string;
           id?: string;
           name: string;
           cover_path?: string | null;
@@ -224,6 +228,8 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          started_on?: string | null;
+          plan_id?: string;
           id?: string;
           name?: string;
           cover_path?: string | null;
@@ -273,6 +279,7 @@ export type Database = {
       };
       memory_perspectives: {
         Row: {
+          allow_external_share: boolean;
           id: string;
           date_id: string;
           space_id: string;
@@ -284,6 +291,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          allow_external_share?: boolean;
           id?: string;
           date_id: string;
           space_id?: string;
@@ -295,6 +303,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          allow_external_share?: boolean;
           id?: string;
           date_id?: string;
           space_id?: string;
@@ -327,6 +336,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          birthday: string | null;
           id: string;
           email: string;
           full_name: string | null;
@@ -336,6 +346,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          birthday?: string | null;
           id: string;
           email: string;
           full_name?: string | null;
@@ -345,6 +356,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          birthday?: string | null;
           id?: string;
           email?: string;
           full_name?: string | null;
@@ -513,6 +525,7 @@ export type Database = {
       };
       photos: {
         Row: {
+          share_externally: boolean;
           uploaded_by: string;
           is_deleted: boolean;
           deleted_at: string | null;
@@ -527,6 +540,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          share_externally?: boolean;
           uploaded_by?: string;
           is_deleted?: boolean;
           deleted_at?: string | null;
@@ -541,6 +555,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          share_externally?: boolean;
           uploaded_by?: string;
           is_deleted?: boolean;
           deleted_at?: string | null;
@@ -564,9 +579,271 @@ export type Database = {
           },
         ];
       };
+      plans: {
+        Row: {
+          id: string;
+          name: string;
+          limits: Json;
+          is_default: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          name: string;
+          limits: Json;
+          is_default?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          limits?: Json;
+          is_default?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      time_capsules: {
+        Row: {
+          id: string;
+          space_id: string;
+          created_by: string;
+          title: string;
+          description: string | null;
+          cover_path: string | null;
+          mode: "self" | "partner" | "together";
+          recipient_id: string | null;
+          secret_contributions: boolean;
+          status: "draft" | "collecting" | "sealed" | "opened" | "archived" | "cancelled";
+          opens_at: string;
+          notify_days_before: number;
+          notify_on_contribution: boolean;
+          sealed_at: string | null;
+          first_opened_at: string | null;
+          archived_at: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          space_id: string;
+          created_by?: string;
+          title: string;
+          description?: string | null;
+          cover_path?: string | null;
+          mode: "self" | "partner" | "together";
+          recipient_id?: string | null;
+          secret_contributions?: boolean;
+          status?: "draft" | "collecting" | "sealed" | "opened" | "archived" | "cancelled";
+          opens_at: string;
+          notify_days_before?: number;
+          notify_on_contribution?: boolean;
+          sealed_at?: string | null;
+          first_opened_at?: string | null;
+          archived_at?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          space_id?: string;
+          created_by?: string;
+          title?: string;
+          description?: string | null;
+          cover_path?: string | null;
+          mode?: "self" | "partner" | "together";
+          recipient_id?: string | null;
+          secret_contributions?: boolean;
+          status?: "draft" | "collecting" | "sealed" | "opened" | "archived" | "cancelled";
+          opens_at?: string;
+          notify_days_before?: number;
+          notify_on_contribution?: boolean;
+          sealed_at?: string | null;
+          first_opened_at?: string | null;
+          archived_at?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      time_capsule_items: {
+        Row: {
+          id: string;
+          capsule_id: string;
+          space_id: string;
+          author_id: string;
+          kind: "text" | "letter" | "photo" | "video" | "audio" | "memory";
+          body: string | null;
+          storage_path: string | null;
+          mime_type: string | null;
+          size_bytes: number | null;
+          duration_seconds: number | null;
+          date_id: string | null;
+          position: number;
+          allow_memory_use: boolean;
+          withdrawn_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          capsule_id: string;
+          space_id?: string;
+          author_id?: string;
+          kind: "text" | "letter" | "photo" | "video" | "audio" | "memory";
+          body?: string | null;
+          storage_path?: string | null;
+          mime_type?: string | null;
+          size_bytes?: number | null;
+          duration_seconds?: number | null;
+          date_id?: string | null;
+          position?: number;
+          allow_memory_use?: boolean;
+          withdrawn_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          capsule_id?: string;
+          space_id?: string;
+          author_id?: string;
+          kind?: "text" | "letter" | "photo" | "video" | "audio" | "memory";
+          body?: string | null;
+          storage_path?: string | null;
+          mime_type?: string | null;
+          size_bytes?: number | null;
+          duration_seconds?: number | null;
+          date_id?: string | null;
+          position?: number;
+          allow_memory_use?: boolean;
+          withdrawn_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      time_capsule_openings: {
+        Row: {
+          capsule_id: string;
+          user_id: string;
+          opened_at: string;
+          feeling: string | null;
+          feeling_updated_at: string | null;
+        };
+        Insert: {
+          capsule_id: string;
+          user_id: string;
+          opened_at?: string;
+          feeling?: string | null;
+          feeling_updated_at?: string | null;
+        };
+        Update: {
+          capsule_id?: string;
+          user_id?: string;
+          opened_at?: string;
+          feeling?: string | null;
+          feeling_updated_at?: string | null;
+        };
+        Relationships: [];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          space_id: string | null;
+          kind: string;
+          capsule_id: string | null;
+          title: string;
+          body: string | null;
+          link: string | null;
+          dedupe_key: string | null;
+          created_at: string;
+          read_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          space_id?: string | null;
+          kind: string;
+          capsule_id?: string | null;
+          title: string;
+          body?: string | null;
+          link?: string | null;
+          dedupe_key?: string | null;
+          created_at?: string;
+          read_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          space_id?: string | null;
+          kind?: string;
+          capsule_id?: string | null;
+          title?: string;
+          body?: string | null;
+          link?: string | null;
+          dedupe_key?: string | null;
+          created_at?: string;
+          read_at?: string | null;
+        };
+        Relationships: [];
+      };
+      card_presets: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          template_id: string;
+          config: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          name: string;
+          template_id: string;
+          config: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          template_id?: string;
+          config?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
+      set_space_started_on: { Args: { p_space_id: string; p_started_on: string | null }; Returns: boolean };
+      seal_capsule: { Args: { p_capsule_id: string }; Returns: boolean };
+      open_capsule: { Args: { p_capsule_id: string }; Returns: string };
+      set_capsule_feeling: { Args: { p_capsule_id: string; p_feeling: string | null }; Returns: boolean };
+      cancel_capsule: { Args: { p_capsule_id: string }; Returns: boolean };
+      archive_capsule: { Args: { p_capsule_id: string }; Returns: boolean };
+      remove_capsule_item: { Args: { p_item_id: string }; Returns: string | null };
+      withdraw_my_capsule_items: { Args: { p_capsule_id: string }; Returns: string[] };
+      capsule_content_summary: {
+        Args: { p_capsule_id: string };
+        Returns: { kind: string; author_id: string; items: number }[];
+      };
+      sync_capsule_notifications: { Args: Record<string, never>; Returns: number };
+      mark_notifications_read: { Args: { p_ids: string[] | null }; Returns: number };
+      track_event: { Args: { p_event: string; p_space_id: string | null; p_props: Json }; Returns: undefined };
+      space_plan_limit: { Args: { p_space_id: string; p_key: string }; Returns: number | null };
       soft_delete_couple_dream: { Args: { p_dream_id: string }; Returns: boolean };
       soft_delete_my_special_event: { Args: { p_event_id: string }; Returns: boolean };
       soft_delete_my_weekly_answer: { Args: { p_answer_id: string }; Returns: boolean };
@@ -591,6 +868,7 @@ export type Database = {
           role: "owner" | "member";
           joined_at: string;
           left_at: string | null;
+          birthday: string | null;
         }[];
       };
       create_space_invite: { Args: { p_space_id: string; p_token_hash: string }; Returns: string };
@@ -670,3 +948,9 @@ export type CoupleDreamRow = Tables<"couple_dreams">;
 export type SpaceRow = Tables<"spaces">;
 export type SpaceMemberRow = Tables<"space_members">;
 export type MemoryPerspectiveRow = Tables<"memory_perspectives">;
+export type TimeCapsuleRow = Tables<"time_capsules">;
+export type TimeCapsuleItemRow = Tables<"time_capsule_items">;
+export type TimeCapsuleOpeningRow = Tables<"time_capsule_openings">;
+export type NotificationRow = Tables<"notifications">;
+export type CardPresetRow = Tables<"card_presets">;
+export type PlanRow = Tables<"plans">;

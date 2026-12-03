@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Loader2, PenLine } from "lucide-react";
+import { Loader2, PenLine, Share2 } from "lucide-react";
 import { toast } from "sonner";
-import { saveMyPerspective } from "@/actions/perspectives";
+import { saveMyPerspective, setPerspectiveExternalShare } from "@/actions/perspectives";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +22,8 @@ export interface PerspectiveEntry {
   userId: string;
   content: string;
   updatedAt: string;
+  /** A autora autorizou usar o relato em cards exportados. */
+  allowExternalShare: boolean;
 }
 
 /**
@@ -63,6 +65,9 @@ export function PerspectivesSection({ dateId, viewerId, canWrite, people, entrie
             ) : (
               <p className="text-sm text-muted-foreground">Ainda não registrou a própria lembrança deste momento.</p>
             )}
+            {byUser.get(person.userId)?.allowExternalShare && (
+              <p className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><Share2 className="size-3" /> Pode aparecer em cards</p>
+            )}
           </article>
         ))}
       </div>
@@ -92,6 +97,17 @@ function MyPerspective({ dateId, person, entry, canWrite }: {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(entry?.content ?? "");
   const [pending, start] = useTransition();
+  const [allow, setAllow] = useState(entry?.allowExternalShare ?? false);
+
+  function toggleShare(next: boolean) {
+    setAllow(next);
+    start(async () => {
+      const res = await setPerspectiveExternalShare({ dateId, allow: next });
+      if (!res.ok) { setAllow(!next); toast.error(res.error); return; }
+      toast.success(next ? "Sua lembrança pode aparecer nos cards que vocês criarem." : "Sua lembrança fica só dentro do app.");
+      router.refresh();
+    });
+  }
 
   function save() {
     start(async () => {
@@ -129,7 +145,16 @@ function MyPerspective({ dateId, person, entry, canWrite }: {
           </div>
         </div>
       ) : entry ? (
-        <p className="whitespace-pre-wrap break-words font-display italic text-lg leading-snug">“{entry.content}”</p>
+        <>
+          <p className="whitespace-pre-wrap break-words font-display italic text-lg leading-snug">“{entry.content}”</p>
+          {canWrite && (
+            <label className="flex items-start gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" className="mt-0.5 size-4 accent-[hsl(var(--primary))]" checked={allow}
+                disabled={pending} onChange={(e) => toggleShare(e.target.checked)} />
+              <span>Pode aparecer em cards exportados (por você ou por quem participa do espaço). Desmarcado, ela nunca sai do app.</span>
+            </label>
+          )}
+        </>
       ) : (
         <p className="text-sm text-muted-foreground">
           {canWrite ? "Conte como foi este momento para você." : "Você não registrou uma lembrança deste momento."}

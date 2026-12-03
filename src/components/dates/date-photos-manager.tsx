@@ -3,9 +3,9 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Loader2, Star, Trash2 } from "lucide-react";
+import { EyeOff, ImagePlus, Loader2, Share2, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { deletePhoto, setCoverPhoto, uploadPhoto } from "@/actions/photos";
+import { deletePhoto, setCoverPhoto, setPhotoShareExternally, uploadPhoto } from "@/actions/photos";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,10 @@ export interface ExistingPhoto {
   isCover: boolean;
   /** Quem enviou a foto ou criou o encontro pode removê-la. */
   canDelete: boolean;
+  /** Pode entrar em cards exportados. */
+  shareExternally?: boolean;
+  /** Só quem enviou decide se a foto pode sair do app. */
+  canToggleShare?: boolean;
 }
 
 export function DatePhotosManager({
@@ -109,7 +113,7 @@ export function DatePhotosManager({
           // Preview imediato via objectURL; a URL assinada chega no próximo refresh.
           const url = URL.createObjectURL(upload);
           previewUrls.current.add(url);
-          added.push({ id: res.data.id, url, isCover: false, canDelete: true });
+          added.push({ id: res.data.id, url, isCover: false, canDelete: true, shareExternally: true, canToggleShare: true });
         } catch {
           toast.error(`${file.name}: não foi possível enviar essa foto.`);
         } finally {
@@ -154,6 +158,17 @@ export function DatePhotosManager({
       URL.revokeObjectURL(removed.url);
     }
     router.refresh();
+  }
+
+  async function onToggleShare(id: string, share: boolean) {
+    setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, shareExternally: share } : p)));
+    const res = await setPhotoShareExternally({ id, share });
+    if (!res.ok) {
+      toast.error(res.error);
+      setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, shareExternally: !share } : p)));
+      return;
+    }
+    toast.success(share ? "A foto pode aparecer em cards." : "A foto não vai aparecer em cards exportados.");
   }
 
   async function onSetCover(id: string) {
@@ -211,6 +226,12 @@ export function DatePhotosManager({
               </span>
             )}
 
+            {p.shareExternally === false && (
+              <span className="absolute right-1 top-1 inline-flex items-center rounded-full bg-black/60 p-1 text-white" title="Fora dos cards exportados">
+                <EyeOff className="size-3" aria-label="Fora dos cards exportados" />
+              </span>
+            )}
+
             {/* Ações */}
             <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/70 to-transparent p-1 opacity-0 transition-opacity group-hover:opacity-100">
               {!p.isCover ? (
@@ -225,6 +246,17 @@ export function DatePhotosManager({
                 </button>
               ) : (
                 <span />
+              )}
+              {p.canToggleShare && (
+                <button
+                  type="button"
+                  onClick={() => onToggleShare(p.id, p.shareExternally === false)}
+                  className="rounded-full bg-white/15 p-1 text-white hover:bg-white/30"
+                  aria-label={p.shareExternally === false ? "Permitir em cards exportados" : "Não usar em cards exportados"}
+                  title={p.shareExternally === false ? "Permitir em cards exportados" : "Não usar em cards exportados"}
+                >
+                  {p.shareExternally === false ? <Share2 className="size-3" /> : <EyeOff className="size-3" />}
+                </button>
               )}
               {p.canDelete ? (
                 <button

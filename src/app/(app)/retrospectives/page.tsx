@@ -1,24 +1,31 @@
 import type { Metadata } from "next";
-import { getRetrospectiveData, initialRetrospectivePeriod, type RecapMode } from "@/lib/queries/retrospectives";
-import { RetrospectiveScreen } from "@/components/retrospectives/retrospective-screen";
+import { todayInAppTimeZone } from "@/lib/calendar";
+import { parseRecapRequest } from "@/lib/recap/periods";
+import { getMemoryOptions, getMilestones, getPlaces, getRecap } from "@/lib/queries/recap";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
+import { RecapScreen } from "@/components/retrospectives/recap-screen";
 
 export const metadata: Metadata = { title: "Retrospectivas" };
+export const dynamic = "force-dynamic";
 
-type Query = { mode?: string; year?: string; month?: string };
+type Query = Record<string, string | string[] | undefined>;
 
-export default async function RetrospectivesPage({ searchParams }: {
-  searchParams: Promise<Query>;
-}) {
-  const input = await searchParams;
-  const initial = initialRetrospectivePeriod();
-  const desiredYear = Number(input.year);
-  const desiredMonth = Number(input.month);
-  const year = Number.isInteger(desiredYear) && desiredYear >= 2000 && desiredYear <= initial.year + 1
-    ? desiredYear : initial.year;
-  const month = Number.isInteger(desiredMonth) && desiredMonth >= 1 && desiredMonth <= 12
-    ? desiredMonth : initial.month;
-  const mode: RecapMode = input.mode === "year" ? "year" : "month";
-
-  const data = await getRetrospectiveData({ mode, year, month });
-  return <RetrospectiveScreen data={data} latestYear={initial.year + 1} />;
+export default async function RetrospectivesPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const q = await searchParams;
+  const today = todayInAppTimeZone();
+  const request = parseRecapRequest(q, today);
+  const space = await requireActiveSpace();
+  const [data, milestones, places, memories] = await Promise.all([
+    getRecap(request), getMilestones(), getPlaces(), getMemoryOptions(),
+  ]);
+  return (
+    <RecapScreen
+      data={data}
+      milestones={milestones.milestones}
+      places={places}
+      memoryOptions={memories}
+      today={today}
+      startedOn={space.startedOn}
+    />
+  );
 }

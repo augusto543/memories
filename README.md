@@ -256,6 +256,10 @@ Toda mutação:
 
 Todo conteúdo pertence a um **espaço** (`space_id`), individual ou compartilhado. Um usuário pode ter vários espaços, com isolamento total entre eles. Detalhes e guia de publicação: [docs/spaces-rollout.md](docs/spaces-rollout.md).
 
+### Cápsulas, retrospectivas e cards
+
+Cápsulas do tempo com abertura liberada pelo relógio do servidor, retrospectivas com dados reais e editor de cards (Story, Retrato e Quadrado) com 10 modelos. Regras de privacidade, consentimento, planos e métricas: [docs/capsules-recap-cards-rollout.md](docs/capsules-recap-cards-rollout.md).
+
 ### Tabelas
 
 | Tabela | Descrição |
@@ -271,6 +275,10 @@ Todo conteúdo pertence a um **espaço** (`space_id`), individual ou compartilha
 | `date_tags`    | Junction N:N |
 | `photos`       | Vinculado a date_id. Guarda `storage_path`, não URL. `uploaded_by` = quem enviou. |
 | `notes`, `special_events`, `couple_dreams`, `weekly_answers`, `couple_comments` | Conteúdo do espaço (`space_id`). |
+| `time_capsules`, `time_capsule_items`, `time_capsule_openings` | Cápsulas do tempo; estado alterado só por RPC; mídia no bucket privado `capsule-media`. |
+| `notifications` | Avisos sem conteúdo (cápsulas). |
+| `card_presets` | Estilos de card salvos pelo usuário (sem fotos nem textos). |
+| `plans`, `usage_events` | Limites por plano e métricas de uso sem conteúdo (só service role lê). |
 
 ### RLS policies
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { Sparkles, Clock, CalendarDays, MessagesSquare, Plus, StickyNote } from "lucide-react";
+import { Sparkles, Clock, CalendarDays, Hourglass, Plus, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -17,8 +17,8 @@ const items: NavItem[] = [
   { href: "/timeline",  label: "Timeline", icon: Clock },
   { href: "/calendar",  label: "Datas",    icon: CalendarDays },
   { href: "/dates/new", label: "Novo",     icon: Plus },
-  { href: "/notes",     label: "Notas",    icon: StickyNote },
-  { href: "/interactions", label: "Entre nós", icon: MessagesSquare },
+  { href: "/capsules",  label: "Cápsulas", icon: Hourglass },
+  { href: "/retrospectives", label: "Histórias", icon: BookOpen },
 ];
 
 export function BottomNav({ canWrite }: { canWrite: boolean }) {

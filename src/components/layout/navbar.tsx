@@ -4,11 +4,13 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { SpaceSwitcher, type SwitcherSpace } from "@/components/spaces/space-switcher";
+import { NotificationsBell, type BellNotification } from "@/components/layout/notifications-bell";
 
-export function Navbar({ canWrite, activeSpaceId, spaces }: {
+export function Navbar({ canWrite, activeSpaceId, spaces, notifications }: {
   canWrite: boolean;
   activeSpaceId: string | null;
   spaces: SwitcherSpace[];
+  notifications: BellNotification[];
 }) {
   return (
     <header className="sticky top-0 z-30 glass-strong border-b border-border/40 pt-safe-0">
@@ -44,6 +46,7 @@ export function Navbar({ canWrite, activeSpaceId, spaces }: {
             </Link>
           </Button>
           </>}
+          <NotificationsBell items={notifications} />
           <ThemeToggle />
           <UserMenu />
         </div>

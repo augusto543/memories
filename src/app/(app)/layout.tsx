@@ -3,6 +3,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { getActiveSpace, getMySpaces } from "@/lib/spaces/active-space";
 import { ReadOnlyBanner } from "@/components/spaces/read-only-banner";
+import { getNotifications } from "@/lib/queries/notifications";
 
 export default async function AppLayout({
   children,
@@ -11,7 +12,7 @@ export default async function AppLayout({
 }) {
   // Guard: middleware já protege, mas defesa em profundidade.
   await requireUser();
-  const [spaces, active] = await Promise.all([getMySpaces(), getActiveSpace()]);
+  const [spaces, active, notifications] = await Promise.all([getMySpaces(), getActiveSpace(), getNotifications()]);
   const canWrite = !!active?.canWrite;
 
   return (
@@ -19,6 +20,7 @@ export default async function AppLayout({
       <Navbar
         canWrite={canWrite}
         activeSpaceId={active?.id ?? null}
+        notifications={notifications}
         spaces={spaces.map((s) => ({
           id: s.id, name: s.name, archived: !!s.archivedAt, memberCount: s.memberCount,
         }))}

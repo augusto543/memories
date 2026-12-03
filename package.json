@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
-    "test:db": "node supabase/tests/spaces.test.mjs"
+    "test:db": "node supabase/tests/spaces.test.mjs && node supabase/tests/capsules.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

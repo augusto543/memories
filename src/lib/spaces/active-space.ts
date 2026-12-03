@@ -22,6 +22,8 @@ export interface SpaceSummary {
   role: "owner" | "member";
   memberCount: number;
   createdAt: string;
+  /** Início do relacionamento (YYYY-MM-DD), opcional. */
+  startedOn: string | null;
 }
 
 export interface ActiveSpace extends SpaceSummary {
@@ -39,6 +41,7 @@ interface MembershipRow {
     is_legacy: boolean;
     archived_at: string | null;
     created_at: string;
+    started_on: string | null;
   } | null;
 }
 
@@ -48,7 +51,7 @@ export const getMySpaces = cache(async (): Promise<SpaceSummary[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("space_members")
-    .select("role, space:spaces(id, name, cover_path, is_legacy, archived_at, created_at)")
+    .select("role, space:spaces(id, name, cover_path, is_legacy, archived_at, created_at, started_on)")
     .eq("user_id", user.id)
     .is("left_at", null);
   if (error) {
@@ -78,6 +81,7 @@ export const getMySpaces = cache(async (): Promise<SpaceSummary[]> => {
       role: r.role,
       memberCount: counts.get(r.space!.id) ?? 1,
       createdAt: r.space!.created_at,
+      startedOn: r.space!.started_on ?? null,
     }))
     .sort((a, b) =>
       Number(!!a.archivedAt) - Number(!!b.archivedAt)

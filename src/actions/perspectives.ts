@@ -74,3 +74,21 @@ export async function saveMyPerspective(
   revalidatePath(`/dates/${dateId}`);
   return ok(undefined);
 }
+
+/** Autoriza (ou não) que a própria lembrança apareça em cards exportados. */
+export async function setPerspectiveExternalShare(input: { dateId: string; allow: boolean }): Promise<ActionResult> {
+  const user = await requireUser();
+  const dateId = z.string().uuid().safeParse(input.dateId);
+  if (!dateId.success) return fail("Memória inválida.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("memory_perspectives")
+    .update({ allow_external_share: !!input.allow })
+    .eq("date_id", dateId.data).eq("user_id", user.id).eq("is_deleted", false)
+    .select("id").maybeSingle();
+  if (error || !data) {
+    if (error) console.error("[actions/setPerspectiveExternalShare]", error);
+    return fail(error ? "Não foi possível salvar sua escolha." : "Escreva sua lembrança antes de autorizar.");
+  }
+  revalidatePath(`/dates/${dateId.data}`);
+  return ok(undefined);
+}

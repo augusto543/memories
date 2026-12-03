@@ -185,3 +185,23 @@ export async function deletePhoto(input: {
   revalidateDate(date_id);
   return ok(undefined);
 }
+
+/**
+ * Define se uma foto pode entrar em cards exportados para fora do app.
+ * Só quem enviou a foto pode mudar (o banco também garante isso).
+ */
+export async function setPhotoShareExternally(input: { id: string; share: boolean }): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = photoIdSchema.safeParse({ id: input.id });
+  if (!parsed.success) return fail("ID inválido");
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("photos")
+    .update({ share_externally: !!input.share })
+    .eq("id", parsed.data.id).eq("uploaded_by", user.id)
+    .select("id").maybeSingle();
+  if (error || !data) {
+    if (error) console.error("[actions/setPhotoShareExternally]", error);
+    return fail("Só quem enviou a foto pode alterar essa permissão.");
+  }
+  return ok(undefined);
+}

@@ -229,3 +229,25 @@ export async function moveLegacyRecords(
   revalidateAll();
   return ok(data);
 }
+
+const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable();
+
+/** Data de início do relacionamento (qualquer pessoa ativa do espaço). */
+export async function setSpaceStartedOn(input: { spaceId: string; startedOn: string | null }): Promise<ActionResult> {
+  await requireUser();
+  const id = idSchema.safeParse(input.spaceId);
+  const day = dateOnly.safeParse(input.startedOn || null);
+  if (!id.success || !day.success) return fail("Data inválida.");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_space_started_on", {
+    p_space_id: id.data, p_started_on: day.data,
+  });
+  if (error) {
+    console.error("[actions/setSpaceStartedOn]", error);
+    return fail(error.message.includes("futuro")
+      ? "A data de início não pode estar no futuro."
+      : "Não foi possível salvar a data. Espaços arquivados são somente leitura.");
+  }
+  revalidateAll();
+  return ok(undefined);
+}

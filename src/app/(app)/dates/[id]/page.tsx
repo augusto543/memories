@@ -108,7 +108,7 @@ export default async function DateDetailPage({ params }: PageProps) {
           userId: m.userId, name: m.name, avatarUrl: m.avatarUrl, active: !m.leftAt,
         }))}
         entries={perspectives.map((p) => ({
-          userId: p.user_id, content: p.content, updatedAt: p.updated_at,
+          userId: p.user_id, content: p.content, updatedAt: p.updated_at, allowExternalShare: p.allow_external_share,
         }))}
       />
     </div>
