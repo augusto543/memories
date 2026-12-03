@@ -6,12 +6,15 @@ import { getActiveSpace } from "@/lib/spaces/active-space";
 import { SpaceSettings } from "@/components/spaces/space-settings";
 import { LegacyMover } from "@/components/spaces/legacy-mover";
 import { SelectSpaceButton } from "@/components/spaces/select-space-button";
+import { StorageSection } from "@/components/spaces/storage-section";
+import { getStorageOverview } from "@/lib/queries/storage";
 
 export const metadata: Metadata = { title: "Gerenciar espaço" };
 
 export default async function SpacePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [detail, active] = await Promise.all([getSpaceDetail(id), getActiveSpace()]);
+  const storage = await getStorageOverview(id);
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -27,6 +30,7 @@ export default async function SpacePage({ params }: { params: Promise<{ id: stri
         <LegacyMover sourceId={id} items={detail.legacy} targets={detail.moveTargets} />
       )}
       <SpaceSettings detail={detail} />
+      <StorageSection spaceId={id} overview={storage} />
     </div>
   );
 }

@@ -160,6 +160,8 @@ export interface CapsuleItemView {
   authorId: string;
   body: string | null;
   mediaUrl: string | null;
+  /** Miniatura (foto) ou pôster (vídeo); mesmas regras de acesso do arquivo. */
+  thumbUrl: string | null;
   mimeType: string | null;
   sizeBytes: number | null;
   durationSeconds: number | null;
@@ -202,13 +204,14 @@ export async function getCapsuleDetail(id: string): Promise<CapsuleDetail> {
 
   type ItemJoin = {
     id: string; kind: CapsuleItemKind; author_id: string; body: string | null;
-    storage_path: string | null; mime_type: string | null; size_bytes: number | null;
+    storage_path: string | null; thumb_path: string | null; mime_type: string | null; size_bytes: number | null;
     duration_seconds: number | null; allow_memory_use: boolean; created_at: string;
     date: { id: string; title: string; happened_at: string } | null;
   };
   const itemRows = (itemsRes.data ?? []) as unknown as ItemJoin[];
   const urls = await signCapsulePaths([
     ...itemRows.map((i) => i.storage_path ?? ""),
+    ...itemRows.map((i) => i.thumb_path ?? ""),
     capsule.cover_path ?? "",
   ]);
   const openings = (openingsRes.data ?? []).map((o) => ({
@@ -241,6 +244,7 @@ export async function getCapsuleDetail(id: string): Promise<CapsuleDetail> {
       authorId: i.author_id,
       body: i.body,
       mediaUrl: i.storage_path ? urls.get(i.storage_path) ?? null : null,
+      thumbUrl: i.thumb_path ? urls.get(i.thumb_path) ?? null : null,
       mimeType: i.mime_type,
       sizeBytes: i.size_bytes,
       durationSeconds: i.duration_seconds,

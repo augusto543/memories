@@ -39,6 +39,7 @@ export function DateCard({ date }: { date: DateCardType }) {
             alt={date.title}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            unoptimized
             className="object-cover transition-transform duration-[1500ms] ease-out-expo group-hover:scale-110"
           />
         ) : (

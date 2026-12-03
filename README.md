@@ -134,7 +134,7 @@ supabase db push
 
 Em **Storage**, confirme que existe um bucket `memories-photos`:
 - **Public**: `Off`
-- **File size limit**: `5 MB`
+- **File size limit**: `5 MB` (as fotos chegam otimizadas; o arquivo escolhido pode ter até 40 MB)
 - **Allowed MIME types**: `image/jpeg, image/png, image/webp`
 
 Se não existir, a migration `20260513120600_create_storage.sql` não rodou — execute-a manualmente.
@@ -259,6 +259,10 @@ Todo conteúdo pertence a um **espaço** (`space_id`), individual ou compartilha
 ### Cápsulas, retrospectivas e cards
 
 Cápsulas do tempo com abertura liberada pelo relógio do servidor, retrospectivas com dados reais e editor de cards (Story, Retrato e Quadrado) com 10 modelos. Regras de privacidade, consentimento, planos e métricas: [docs/capsules-recap-cards-rollout.md](docs/capsules-recap-cards-rollout.md).
+
+### Mídias e armazenamento
+
+Fotos novas são otimizadas no navegador (WebP até 1920 px, sem EXIF/GPS, miniatura de 400 px) e deduplicadas dentro do espaço. Vídeos grandes de cápsulas usam envio retomável. Cada espaço tem a tela "Armazenamento" (uso por categoria e limite do plano, ainda só informativo) e uma lixeira com restauração por 30 dias. Nada é apagado automaticamente. Parâmetros em `src/lib/media/config.ts`; publicação, backup, auditoria (`scripts/storage-audit.mjs`, somente leitura) e opções de vídeo: [docs/media-storage-rollout.md](docs/media-storage-rollout.md).
 
 ### Tabelas
 

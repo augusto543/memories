@@ -15,7 +15,7 @@ import {
   uploadSpaceCover,
 } from "@/actions/spaces";
 import { prepareImageForUpload } from "@/lib/images/prepare-image";
-import { PHOTO_LIMITS } from "@/lib/constants";
+import { PHOTO_ACCEPT } from "@/lib/media/config";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,15 +57,12 @@ export function SpaceSettings({ detail }: { detail: SpaceDetail }) {
   async function onCover(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    let upload: File = file;
-    if (file.size > PHOTO_LIMITS.MAX_BYTES) {
-      const prepared = await prepareImageForUpload(file);
-      if (!prepared.ok) {
-        toast.error(prepared.error);
-        return;
-      }
-      upload = prepared.file;
+    const prepared = await prepareImageForUpload(file);
+    if (!prepared.ok) {
+      toast.error(prepared.error);
+      return;
     }
+    const upload = prepared.file;
     const fd = new FormData();
     fd.append("spaceId", space.id);
     fd.append("file", upload);
@@ -82,7 +79,7 @@ export function SpaceSettings({ detail }: { detail: SpaceDetail }) {
           )}
           {canWrite && (
             <>
-              <input ref={fileRef} type="file" accept={PHOTO_LIMITS.ALLOWED_MIME_TYPES.join(",")} className="sr-only" onChange={onCover} />
+              <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" onChange={onCover} />
               <Button type="button" size="sm" variant="secondary" disabled={pending}
                 className="absolute bottom-3 right-3" onClick={() => fileRef.current?.click()}>
                 <ImagePlus className="size-4" /> Capa

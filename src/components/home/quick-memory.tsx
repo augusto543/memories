@@ -8,7 +8,9 @@ import { toast } from "sonner";
 import { createDate } from "@/actions/dates";
 import { uploadDraftPhoto } from "@/actions/photos";
 import { trackEvent } from "@/actions/metrics";
-import { prepareImageForUpload } from "@/lib/images/prepare-image";
+import { PHOTO_ACCEPT } from "@/lib/media/config";
+import { preparePhotoUpload, reportPhotoUpload } from "@/lib/media/photo-upload";
+import type { DraftPhotoMeta } from "@/lib/validations/photo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
@@ -23,6 +25,8 @@ interface Draft {
   note: string;
   day: string;
   photoPath: string | null;
+  /** Miniatura e metadados da foto enviada (rascunhos antigos não têm). */
+  photoMeta?: DraftPhotoMeta | null;
 }
 
 const draftKey = (spaceId: string) => `memories:quick-draft:${spaceId}`;
@@ -91,21 +95,28 @@ export function QuickMemory({ spaceId, today, className, variant = "hero" }: {
     setUploading(true);
     setFailedFile(null);
     try {
-      const prepared = await prepareImageForUpload(file);
+      const prepared = await preparePhotoUpload(file);
       if (!prepared.ok) {
         toast.error(prepared.error);
         return;
       }
-      setPreview(URL.createObjectURL(prepared.file));
-      const fd = new FormData();
-      fd.set("file", prepared.file);
-      const res = await uploadDraftPhoto(fd);
+      const { photo } = prepared;
+      setPreview(URL.createObjectURL(photo.main));
+      const res = await uploadDraftPhoto(prepared.formData);
       if (!res.ok) {
-        setFailedFile(prepared.file);
+        setFailedFile(file);
         toast.error(res.error);
         return;
       }
-      setDraft((d) => ({ ...d, photoPath: res.data.path }));
+      reportPhotoUpload(photo, res.data.deduplicated);
+      setDraft((d) => ({
+        ...d,
+        photoPath: res.data.path,
+        photoMeta: {
+          path: res.data.path, thumbPath: res.data.thumbPath, hash: photo.hash,
+          originalBytes: photo.originalBytes, width: photo.width, height: photo.height,
+        },
+      }));
     } catch {
       setFailedFile(file);
       toast.error("A conexão falhou durante o envio da foto. Tente de novo.");
@@ -128,6 +139,7 @@ export function QuickMemory({ spaceId, today, className, variant = "hero" }: {
         happened_at: `${draft.day}T12:00:00-03:00`,
         tags: [],
         photoPaths: draft.photoPath ? [draft.photoPath] : [],
+        photoMeta: draft.photoPath && draft.photoMeta?.path === draft.photoPath ? [draft.photoMeta] : [],
       });
       if (!res.ok) {
         toast.error(res.error + " Seu rascunho continua salvo.");
@@ -199,7 +211,7 @@ export function QuickMemory({ spaceId, today, className, variant = "hero" }: {
 
           <div className="space-y-4">
             <div>
-              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
+              <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only"
                 aria-label="Escolher foto" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
               {draft.photoPath || preview ? (
                 <div className="relative overflow-hidden rounded-2xl border bg-muted aspect-[4/3]">
@@ -218,7 +230,7 @@ export function QuickMemory({ spaceId, today, className, variant = "hero" }: {
                   )}
                   {!uploading && (
                     <button type="button" aria-label="Remover foto"
-                      onClick={() => { setDraft((d) => ({ ...d, photoPath: null })); setPreview(null); }}
+                      onClick={() => { setDraft((d) => ({ ...d, photoPath: null, photoMeta: null })); setPreview(null); }}
                       className="absolute right-2 top-2 rounded-full bg-black/50 p-1.5 text-white">
                       <X className="size-4" />
                     </button>

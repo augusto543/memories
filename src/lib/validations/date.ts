@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PHOTO_LIMITS, RATING_LIMITS, TEXT_LIMITS } from "@/lib/constants";
+import { draftPhotoMetaSchema } from "@/lib/validations/photo";
 
 /**
  * Schema base de um encontro (compartilhado entre create e update).
@@ -69,6 +70,8 @@ export const createDateSchema = z.object({
       `Máximo ${PHOTO_LIMITS.MAX_PER_DATE} fotos por encontro`,
     )
     .default([]),
+  /** Miniatura e metadados das fotos de rascunho (opcional). */
+  photoMeta: z.array(draftPhotoMetaSchema).max(PHOTO_LIMITS.MAX_PER_DATE).default([]),
 });
 
 export const updateDateSchema = z.object({

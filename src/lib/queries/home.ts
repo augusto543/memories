@@ -279,18 +279,24 @@ export async function getHomeOverview(): Promise<HomeOverview> {
   let relive: ReliveItem[] = [];
   if (pickIds.length) {
     const [photosRes, perspRes] = await Promise.all([
-      supabase.from("photos").select("date_id, storage_path, is_cover, position")
+      supabase.from("photos").select("date_id, storage_path, thumb_path, is_cover, position")
         .in("date_id", pickIds).eq("is_deleted", false)
         .order("position", { ascending: true }),
       supabase.from("memory_perspectives").select("date_id")
         .in("date_id", pickIds).eq("is_deleted", false),
     ]);
-    const coverPath = new Map<string, string>();
+    const coverPath = new Map<string, { main: string; thumb: string | null }>();
     for (const p of photosRes.data ?? []) {
-      if (!coverPath.has(p.date_id) || p.is_cover) coverPath.set(p.date_id, p.storage_path);
+      if (!coverPath.has(p.date_id) || p.is_cover) {
+        coverPath.set(p.date_id, { main: p.storage_path, thumb: p.thumb_path });
+      }
     }
     const ids = [...coverPath.keys()];
-    const urls = await getSignedUrls(ids.map((id) => coverPath.get(id)!));
+    // O primeiro escolhido aparece grande; os demais em cartões de ~7 rem.
+    const urls = await getSignedUrls(ids.map((id) => {
+      const c = coverPath.get(id)!;
+      return id === pickIds[0] ? c.main : c.thumb ?? c.main;
+    }));
     const urlById = new Map(ids.map((id, i) => [id, urls[i] || null]));
     const perspCount = new Map<string, number>();
     for (const p of perspRes.data ?? []) perspCount.set(p.date_id, (perspCount.get(p.date_id) ?? 0) + 1);

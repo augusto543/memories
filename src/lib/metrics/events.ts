@@ -19,10 +19,17 @@ export type MetricEvent =
   | "share_triggered"
   | "share_completed"
   | "caption_copied"
-  | "card_preset_saved";
+  | "card_preset_saved"
+  | "upload_completed"
+  | "upload_failed"
+  | "upload_resumed"
+  | "upload_deduplicated"
+  | "storage_viewed"
+  | "trash_restored";
 
 /** Chaves aceitas pelo banco (as demais são descartadas). */
 export type MetricProps = Partial<Record<
-  "template" | "format" | "kind" | "mode" | "source" | "count" | "quality" | "recap" | "method" | "items",
+  "template" | "format" | "kind" | "mode" | "source" | "count" | "quality" | "recap" | "method" | "items"
+  | "bytes" | "original_bytes" | "ms" | "reason" | "width" | "height",
   string | number | boolean
 >>;

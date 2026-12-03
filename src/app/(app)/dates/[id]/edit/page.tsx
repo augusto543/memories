@@ -47,7 +47,7 @@ export default async function EditDatePage({ params }: PageProps) {
           dateId={date.id}
           initial={date.photos.map((p, i) => ({
             id: p.id,
-            url: date.photoUrls[i] ?? "",
+            url: date.thumbUrls[i] || date.photoUrls[i] || "",
             isCover: p.is_cover,
             canDelete: p.uploaded_by === user.id || date.user_id === user.id,
             shareExternally: p.share_externally,

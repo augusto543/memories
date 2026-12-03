@@ -5,26 +5,82 @@ import { useRouter } from "next/navigation";
 import { Camera, Film, ImagePlus, Loader2, Mic, RotateCcw, Square, X } from "lucide-react";
 import { toast } from "sonner";
 import { addCapsuleItem, discardCapsuleUpload, prepareCapsuleUpload } from "@/actions/capsules";
-import { prepareImageForUpload } from "@/lib/images/prepare-image";
-import { readMediaDuration, uploadWithProgress, UploadAbortedError } from "@/lib/capsules/upload";
+import { trackEvent } from "@/actions/metrics";
+import { readMediaDuration } from "@/lib/capsules/upload";
 import { formatBytes, kindForMime } from "@/lib/capsules/model";
+import { MEDIA_CONFIG, PHOTO_ACCEPT } from "@/lib/media/config";
+import { processPhoto, videoPoster } from "@/lib/media/image-pipeline";
+import {
+  uploadMedia, uploadWithProgress, UploadAbortedError, UploadInterruptedError,
+} from "@/lib/media/upload";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+
+/**
+ * Estados do envio, na linguagem da tela:
+ * queued = aguardando envio · preparing = preparando · uploading = enviando ·
+ * interrupted = upload interrompido (dá para continuar) · saving = guardando ·
+ * done = disponível · error = falha · canceled = cancelado.
+ * (Vídeos são guardados como enviados: não existe etapa de processamento no
+ * servidor nesta versão — ver docs/media-storage-rollout.md.)
+ */
+type JobState = "queued" | "preparing" | "uploading" | "interrupted" | "saving" | "done" | "error" | "canceled";
+
+interface PreparedUpload {
+  bucket: string;
+  path: string;
+  thumbPath: string | null;
+  reservationId: string | null;
+  file: Blob;
+  type: string;
+  duration: number | null;
+  thumb: Blob | null;
+  /** Arquivo principal já está inteiro no Storage. */
+  uploaded: boolean;
+}
 
 interface Job {
   key: string;
   file: File;
   kind: "photo" | "video" | "audio";
   progress: number;
-  state: "preparing" | "uploading" | "saving" | "error" | "done";
+  state: JobState;
   error?: string;
   preview?: string;
   controller?: AbortController;
+  prepared?: PreparedUpload;
+}
+
+const STATE_LABEL: Record<JobState, string> = {
+  queued: "Aguardando envio",
+  preparing: "Preparando…",
+  uploading: "Enviando",
+  interrupted: "Upload interrompido",
+  saving: "Guardando…",
+  done: "Disponível na cápsula",
+  error: "Falha",
+  canceled: "Cancelado",
+};
+
+/* Fila: no máximo N envios ao mesmo tempo (a otimização de fotos já é serial). */
+let running = 0;
+const waiting: Array<() => void> = [];
+async function slot(): Promise<() => void> {
+  if (running >= MEDIA_CONFIG.uploadConcurrency) await new Promise<void>((r) => waiting.push(r));
+  running++;
+  return () => { running--; waiting.shift()?.(); };
+}
+
+function guessKind(file: File): Job["kind"] | null {
+  return kindForMime(file.type)
+    ?? (file.type.startsWith("image/") || /\.(heic|heif|avif)$/i.test(file.name) ? "photo" : null);
 }
 
 /**
  * Envio de fotos, vídeos e áudios (galeria, câmera ou microfone) com
- * pré-visualização, progresso, cancelamento e nova tentativa.
+ * pré-visualização, progresso, cancelamento e nova tentativa. Vídeos grandes
+ * usam envio retomável: se a conexão cair, "tentar de novo" continua do
+ * último bloco confirmado.
  */
 export function MediaUploader({ capsuleId }: { capsuleId: string }) {
   const router = useRouter();
@@ -36,61 +92,121 @@ export function MediaUploader({ capsuleId }: { capsuleId: string }) {
   const patch = (key: string, p: Partial<Job>) =>
     setJobs((list) => list.map((j) => (j.key === key ? { ...j, ...p } : j)));
 
+  async function prepare(job: Job): Promise<PreparedUpload> {
+    let file: Blob = job.file;
+    let type = job.file.type;
+    let thumb: Blob | null = null;
+    if (job.kind === "photo") {
+      const res = await processPhoto(job.file);
+      if (!res.ok) throw new Error(res.error);
+      file = res.photo.main;
+      type = res.photo.main.type;
+      thumb = res.photo.thumb;
+    } else if (job.kind === "video") {
+      thumb = await videoPoster(job.file);
+    }
+    const duration = job.kind === "photo" ? null : await readMediaDuration(file, job.kind);
+    const prep = await prepareCapsuleUpload({
+      capsuleId, kind: job.kind, mime: type, size: file.size,
+      withThumb: !!thumb, durationSeconds: duration,
+    });
+    if (!prep.ok) throw new Error(prep.error);
+    return {
+      bucket: prep.data.bucket, path: prep.data.path, thumbPath: prep.data.thumbPath,
+      reservationId: prep.data.reservationId, file, type, duration, thumb, uploaded: false,
+    };
+  }
+
   async function run(job: Job) {
     const controller = new AbortController();
-    patch(job.key, { state: "preparing", progress: 0, error: undefined, controller });
-    let path: string | null = null;
+    patch(job.key, { state: "queued", error: undefined, controller });
+    const release = await slot();
+    const started = performance.now();
+    let prepared = job.prepared;
     try {
-      let file: Blob = job.file;
-      let type = job.file.type;
-      if (job.kind === "photo") {
-        const prepared = await prepareImageForUpload(job.file);
-        if (!prepared.ok) throw new Error(prepared.error);
-        file = prepared.file;
-        type = prepared.file.type;
+      if (controller.signal.aborted) throw new UploadAbortedError("Envio cancelado.");
+      if (!prepared) {
+        patch(job.key, { state: "preparing", progress: 0 });
+        prepared = await prepare(job);
+        patch(job.key, { prepared });
       }
-      const duration = job.kind === "photo" ? null : await readMediaDuration(file, job.kind);
-      const prep = await prepareCapsuleUpload({ capsuleId, kind: job.kind, mime: type, size: file.size });
-      if (!prep.ok) throw new Error(prep.error);
-      path = prep.data.path;
-      patch(job.key, { state: "uploading" });
-      await uploadWithProgress({
-        bucket: prep.data.bucket, path, file, contentType: type.split(";")[0],
-        signal: controller.signal,
-        onProgress: (f) => patch(job.key, { progress: Math.round(f * 100) }),
-      });
+      const p = prepared;
+      if (!p.uploaded) {
+        patch(job.key, { state: "uploading" });
+        await uploadMedia({
+          bucket: p.bucket, path: p.path, file: p.file, contentType: p.type.split(";")[0],
+          signal: controller.signal,
+          onProgress: (f) => patch(job.key, { progress: Math.round(f * 100) }),
+          onResumed: () => void trackEvent("upload_resumed", { kind: job.kind }),
+        });
+        p.uploaded = true;
+        if (p.thumb && p.thumbPath) {
+          // Miniatura/pôster é opcional: sem ela o item continua válido.
+          await uploadWithProgress({
+            bucket: p.bucket, path: p.thumbPath, file: p.thumb, contentType: p.thumb.type || "image/webp",
+          }).catch(() => { p.thumbPath = null; });
+        }
+      }
       patch(job.key, { state: "saving", progress: 100 });
       const res = await addCapsuleItem({
-        capsuleId, kind: job.kind, path, mime: type, size: file.size, durationSeconds: duration,
+        capsuleId, kind: job.kind, path: p.path, mime: p.type, size: p.file.size,
+        durationSeconds: p.duration, thumbPath: p.thumbPath, reservationId: p.reservationId,
       });
       if (!res.ok) {
-        path = null; // a ação já descartou o arquivo
+        prepared = undefined; // a ação já descartou o arquivo
+        patch(job.key, { prepared: undefined });
         throw new Error(res.error);
       }
+      void trackEvent("upload_completed", {
+        kind: job.kind, bytes: p.file.size, original_bytes: job.file.size,
+        ms: Math.round(performance.now() - started),
+      });
       patch(job.key, { state: "done" });
       setTimeout(() => setJobs((l) => l.filter((j) => j.key !== job.key)), 1200);
       router.refresh();
     } catch (err) {
-      if (path) void discardCapsuleUpload({ path });
       if (err instanceof UploadAbortedError) {
-        setJobs((l) => l.filter((j) => j.key !== job.key));
+        if (prepared) {
+          void discardCapsuleUpload({
+            path: prepared.path, thumbPath: prepared.thumbPath, reservationId: prepared.reservationId,
+          });
+        }
+        patch(job.key, { state: "canceled", prepared: undefined });
+        setTimeout(() => setJobs((l) => l.filter((j) => j.key !== job.key)), 1500);
         return;
       }
-      patch(job.key, { state: "error", error: err instanceof Error ? err.message : "Falha no envio." });
+      const interrupted = err instanceof UploadInterruptedError;
+      void trackEvent("upload_failed", { kind: job.kind, reason: interrupted ? "interrupted" : "error" });
+      patch(job.key, {
+        state: interrupted ? "interrupted" : "error",
+        error: err instanceof Error ? err.message : "Falha no envio.",
+      });
+    } finally {
+      release();
     }
+  }
+
+  function discard(job: Job) {
+    if (job.prepared) {
+      void discardCapsuleUpload({
+        path: job.prepared.path, thumbPath: job.prepared.thumbPath, reservationId: job.prepared.reservationId,
+      });
+    }
+    if (job.preview) URL.revokeObjectURL(job.preview);
+    setJobs((l) => l.filter((x) => x.key !== job.key));
   }
 
   function enqueue(files: FileList | File[] | null) {
     if (!files) return;
     for (const file of Array.from(files)) {
-      const kind = kindForMime(file.type);
+      const kind = guessKind(file);
       if (!kind) {
         toast.error(`${file.name}: formato não suportado.`);
         continue;
       }
       const job: Job = {
-        key: crypto.randomUUID(), file, kind, progress: 0, state: "preparing",
-        preview: kind === "photo" ? URL.createObjectURL(file) : undefined,
+        key: crypto.randomUUID(), file, kind, progress: 0, state: "queued",
+        preview: kind === "photo" && kindForMime(file.type) ? URL.createObjectURL(file) : undefined,
       };
       setJobs((l) => [...l, job]);
       void run(job);
@@ -102,7 +218,7 @@ export function MediaUploader({ capsuleId }: { capsuleId: string }) {
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <input ref={galleryRef} type="file" multiple className="sr-only" aria-label="Escolher da galeria"
-          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,audio/*"
+          accept={`${PHOTO_ACCEPT},video/mp4,video/webm,video/quicktime,audio/*`}
           onChange={(e) => enqueue(e.target.files)} />
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only"
           aria-label="Tirar foto" onChange={(e) => enqueue(e.target.files)} />
@@ -120,7 +236,7 @@ export function MediaUploader({ capsuleId }: { capsuleId: string }) {
         <AudioRecorder onRecorded={(file) => enqueue([file])} />
       </div>
       <p className="text-xs text-muted-foreground">
-        Fotos são otimizadas automaticamente. Vídeos até 50 MB e áudios até 25 MB. Na câmera e no microfone, o navegador pede permissão.
+        Fotos são otimizadas (até 1920 px, sem localização). Vídeos até 50 MB e áudios até 25 MB, guardados como enviados. Na câmera e no microfone, o navegador pede permissão.
       </p>
 
       {jobs.length > 0 && (
@@ -135,33 +251,32 @@ export function MediaUploader({ capsuleId }: { capsuleId: string }) {
               </div>
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="truncate text-xs">{j.file.name} · {formatBytes(j.file.size)}</p>
-                {j.state === "error" ? (
+                {j.state === "error" || j.state === "interrupted" ? (
                   <p className="text-xs text-destructive">{j.error}</p>
                 ) : (
                   <Progress value={j.state === "preparing" ? 3 : j.progress} className="h-1.5" />
                 )}
                 <p className="text-[11px] text-muted-foreground">
-                  {j.state === "preparing" && "Preparando…"}
-                  {j.state === "uploading" && `Enviando ${j.progress}%`}
-                  {j.state === "saving" && "Guardando…"}
-                  {j.state === "done" && "Guardado na cápsula"}
+                  {STATE_LABEL[j.state]}
+                  {j.state === "uploading" && ` ${j.progress}%`}
+                  {j.state === "interrupted" && j.prepared && " · toque em tentar de novo para continuar"}
                 </p>
               </div>
-              {j.state === "error" ? (
+              {j.state === "error" || j.state === "interrupted" ? (
                 <div className="flex gap-1">
                   <Button type="button" size="icon" variant="ghost" aria-label="Tentar de novo" onClick={() => run(j)}>
                     <RotateCcw className="size-4" />
                   </Button>
                   <Button type="button" size="icon" variant="ghost" aria-label="Descartar"
-                    onClick={() => setJobs((l) => l.filter((x) => x.key !== j.key))}>
+                    onClick={() => discard(j)}>
                     <X className="size-4" />
                   </Button>
                 </div>
-              ) : j.state === "uploading" ? (
+              ) : j.state === "uploading" || j.state === "queued" ? (
                 <Button type="button" size="icon" variant="ghost" aria-label="Cancelar envio" onClick={() => j.controller?.abort()}>
                   <X className="size-4" />
                 </Button>
-              ) : j.state !== "done" ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : null}
+              ) : j.state !== "done" && j.state !== "canceled" ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : null}
             </li>
           ))}
         </ul>

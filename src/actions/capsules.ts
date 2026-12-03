@@ -146,6 +146,9 @@ const prepareSchema = z.object({
   kind: z.enum(["photo", "video", "audio"]),
   mime: z.string().min(3).max(100),
   size: z.number().int().positive(),
+  /** Miniatura (foto) ou pôster (vídeo) gerado no navegador. */
+  withThumb: z.boolean().optional(),
+  durationSeconds: z.number().nonnegative().max(60 * 60 * 6).nullable().optional(),
 });
 
 /**
@@ -155,11 +158,13 @@ const prepareSchema = z.object({
  */
 export async function prepareCapsuleUpload(
   input: z.input<typeof prepareSchema>,
-): Promise<ActionResult<{ path: string; bucket: string; maxBytes: number }>> {
+): Promise<ActionResult<{
+  path: string; thumbPath: string | null; bucket: string; maxBytes: number; reservationId: string | null;
+}>> {
   const user = await requireUser();
   const parsed = prepareSchema.safeParse(input);
   if (!parsed.success) return fail("Arquivo inválido.");
-  const { capsuleId, kind, mime, size } = parsed.data;
+  const { capsuleId, kind, mime, size, withThumb, durationSeconds } = parsed.data;
   const base = mime.split(";")[0].trim().toLowerCase();
   if (!CAPSULE_MIME[kind].includes(base)) {
     return fail(`Formato não suportado para ${kind === "photo" ? "fotos" : kind === "video" ? "vídeos" : "áudios"}.`);
@@ -181,8 +186,31 @@ export async function prepareCapsuleUpload(
   if (size > maxBytes) {
     return fail(`Arquivo grande demais. O limite atual é ${Math.floor(maxBytes / 1024 / 1024)} MB.`);
   }
-  const path = `capsules/${capsule.space_id}/${capsule.id}/${user.id}/${crypto.randomUUID()}.${extensionForMime(base)}`;
-  return ok({ path, bucket: CAPSULE_MEDIA_BUCKET, maxBytes });
+  if (kind !== "photo" && durationSeconds) {
+    const { data: maxSeconds } = await supabase.rpc("space_plan_limit", {
+      p_space_id: capsule.space_id, p_key: kind === "video" ? "video_max_seconds" : "audio_max_seconds",
+    });
+    if (maxSeconds && durationSeconds > Number(maxSeconds) + 1) {
+      const min = Math.floor(Number(maxSeconds) / 60);
+      return fail(`${kind === "video" ? "Vídeo" : "Áudio"} longo demais. O limite atual é de ${min} minutos.`);
+    }
+  }
+
+  // Reserva o espaço durante o envio (só bloqueia quando o limite do plano
+  // estiver ativado; hoje ele é apenas calculado e exibido).
+  const { data: reservation } = await supabase.rpc("reserve_storage", {
+    p_space_id: capsule.space_id, p_bytes: size, p_kind: kind,
+  });
+  const r = (reservation ?? {}) as { ok?: boolean; reason?: string; reservation_id?: string };
+  if (r.ok === false && r.reason === "quota") {
+    return fail("O espaço atingiu o limite de armazenamento do plano.");
+  }
+
+  const folder = `capsules/${capsule.space_id}/${capsule.id}/${user.id}`;
+  const uuid = crypto.randomUUID();
+  const path = `${folder}/${uuid}.${extensionForMime(base)}`;
+  const thumbPath = withThumb && kind !== "audio" ? `${folder}/${uuid}.thumb.webp` : null;
+  return ok({ path, thumbPath, bucket: CAPSULE_MEDIA_BUCKET, maxBytes, reservationId: r.reservation_id ?? null });
 }
 
 const addSchema = z.discriminatedUnion("kind", [
@@ -195,6 +223,8 @@ const addSchema = z.discriminatedUnion("kind", [
     mime: z.string().min(3).max(100),
     size: z.number().int().positive(),
     durationSeconds: z.number().nonnegative().max(60 * 60 * 6).nullable().optional(),
+    thumbPath: z.string().min(10).max(500).nullable().optional(),
+    reservationId: id.nullable().optional(),
   }),
 ]);
 
@@ -213,13 +243,20 @@ export async function addCapsuleItem(input: z.input<typeof addSchema>): Promise<
       capsule_id: d.capsuleId, kind: d.kind, storage_path: d.path,
       mime_type: d.mime.split(";")[0].trim().toLowerCase(), size_bytes: d.size,
       duration_seconds: d.durationSeconds ?? null,
+      thumb_path: d.thumbPath ?? null,
     };
   const { data, error } = await supabase.from("time_capsule_items")
     .insert({ ...row, position: count ?? 0 }).select("id").single();
+  if ("reservationId" in d && d.reservationId) {
+    await supabase.rpc("release_storage_reservation", { p_id: d.reservationId });
+  }
   if (error || !data) {
-    console.error("[actions/addCapsuleItem]", error);
+    console.error("[actions/addCapsuleItem]", error?.code);
     // Envio órfão: o próprio autor pode apagar o arquivo que não foi usado.
-    if ("path" in d) await supabase.storage.from(CAPSULE_MEDIA_BUCKET).remove([d.path]);
+    if ("path" in d) {
+      await supabase.storage.from(CAPSULE_MEDIA_BUCKET)
+        .remove([d.path, ...(d.thumbPath ? [d.thumbPath] : [])]);
+    }
     return fail(friendly(error, "Não foi possível guardar este conteúdo."));
   }
   void trackEvent("capsule_item_added", { kind: d.kind });
@@ -228,14 +265,21 @@ export async function addCapsuleItem(input: z.input<typeof addSchema>): Promise<
 }
 
 /** Apaga um arquivo enviado que não chegou a virar conteúdo (envio interrompido). */
-export async function discardCapsuleUpload(input: { path: string }): Promise<ActionResult> {
+export async function discardCapsuleUpload(input: {
+  path: string; thumbPath?: string | null; reservationId?: string | null;
+}): Promise<ActionResult> {
   const user = await requireUser();
-  if (typeof input.path !== "string" || !input.path.startsWith("capsules/") || input.path.includes("..")
-      || input.path.split("/")[3] !== user.id) {
-    return fail("Caminho inválido.");
-  }
+  const own = (p: unknown): p is string => typeof p === "string" && p.startsWith("capsules/")
+    && !p.includes("..") && p.split("/")[3] === user.id;
+  if (!own(input.path)) return fail("Caminho inválido.");
   const supabase = await createClient();
-  await supabase.storage.from(CAPSULE_MEDIA_BUCKET).remove([input.path]);
+  if (input.reservationId && id.safeParse(input.reservationId).success) {
+    await supabase.rpc("release_storage_reservation", { p_id: input.reservationId });
+  }
+  // A policy capsule_media_delete_own_unused só permite apagar arquivos
+  // próprios que não viraram conteúdo de nenhuma cápsula.
+  await supabase.storage.from(CAPSULE_MEDIA_BUCKET)
+    .remove([input.path, ...(own(input.thumbPath) ? [input.thumbPath] : [])]);
   return ok(undefined);
 }
 
@@ -257,9 +301,10 @@ export async function removeCapsuleItem(input: { itemId: string; capsuleId: stri
   const itemId = id.safeParse(input.itemId);
   if (!itemId.success) return fail("Conteúdo inválido.");
   const supabase = await createClient();
-  const { data: path, error } = await supabase.rpc("remove_capsule_item", { p_item_id: itemId.data });
+  const { data: paths, error } = await supabase.rpc("remove_capsule_item", { p_item_id: itemId.data });
   if (error) return fail(friendly(error, "Não foi possível remover."));
-  if (path) await supabase.storage.from(CAPSULE_MEDIA_BUCKET).remove([path]);
+  // Conteúdo próprio de cápsula ainda não aberta: o arquivo principal e a miniatura saem juntos.
+  if (paths?.length) await supabase.storage.from(CAPSULE_MEDIA_BUCKET).remove(paths);
   revalidateCapsules(input.capsuleId);
   return ok(undefined);
 }

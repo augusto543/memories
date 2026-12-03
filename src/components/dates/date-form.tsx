@@ -96,6 +96,10 @@ export function DateForm({
           happened_at: parsedDate.toISOString(),
           tags,
           photoPaths: photos.map((p) => p.path),
+          photoMeta: photos.map((p) => ({
+            path: p.path, thumbPath: p.thumbPath ?? null, hash: p.hash ?? null,
+            originalBytes: p.originalBytes ?? null, width: p.width ?? null, height: p.height ?? null,
+          })),
         });
         if (!res.ok) {
           toast.error(res.error);

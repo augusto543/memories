@@ -4,15 +4,24 @@ import * as React from "react";
 import Image from "next/image";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
-import { uploadDraftPhoto } from "@/actions/photos";
+import { discardDraftPhoto, uploadDraftPhoto } from "@/actions/photos";
 import { PHOTO_LIMITS } from "@/lib/constants";
-import { prepareImageForUpload } from "@/lib/images/prepare-image";
-import { photoFileSchema } from "@/lib/validations/photo";
+import { PHOTO_ACCEPT } from "@/lib/media/config";
+import {
+  PHOTO_OPTIMIZATION_NOTICE, preparePhotoUpload, reportPhotoUpload,
+} from "@/lib/media/photo-upload";
 
 export interface UploadedPhoto {
   path: string;
   previewUrl: string;
   name: string;
+  thumbPath?: string | null;
+  hash?: string | null;
+  originalBytes?: number;
+  width?: number;
+  height?: number;
+  /** Arquivo já existente no espaço (reaproveitado): nunca é descartado. */
+  deduplicated?: boolean;
 }
 
 export function PhotoUploader({
@@ -55,36 +64,34 @@ export function PhotoUploader({
       for (const file of queue) {
         // Cada foto é isolada: uma falha (ou timeout) não interrompe a fila.
         try {
-          // Fotos grandes são comprimidas no browser antes de subir.
-          let upload = file;
-          if (file.size > PHOTO_LIMITS.MAX_BYTES) {
-            setPhase("optimizing");
-            const prepared = await prepareImageForUpload(file);
-            if (!prepared.ok) {
-              toast.error(`${file.name}: ${prepared.error}`);
-              continue;
-            }
-            upload = prepared.file;
+          // Toda foto é otimizada no navegador (principal + miniatura).
+          setPhase("optimizing");
+          const prepared = await preparePhotoUpload(file);
+          if (!prepared.ok) {
+            toast.error(`${file.name}: ${prepared.error}`);
+            continue;
           }
           setPhase("uploading");
 
-          // valida no client antes de subir
-          const parsed = photoFileSchema.safeParse(upload);
-          if (!parsed.success) {
-            toast.error(`${file.name}: ${parsed.error.issues[0]?.message}`);
-            continue;
-          }
-
-          const fd = new FormData();
-          fd.append("file", upload);
-          const res = await uploadDraftPhoto(fd);
+          const res = await uploadDraftPhoto(prepared.formData);
           if (!res.ok) {
             toast.error(`${file.name}: ${res.error}`);
             continue;
           }
-          const previewUrl = URL.createObjectURL(upload);
+          const { photo } = prepared;
+          if (value.some((p) => p.path === res.data.path) || added.some((p) => p.path === res.data.path)) {
+            toast.info(`${file.name}: essa foto já foi adicionada.`);
+            continue;
+          }
+          reportPhotoUpload(photo, res.data.deduplicated);
+          const previewUrl = URL.createObjectURL(photo.thumb);
           previewUrls.current.add(previewUrl);
-          added.push({ path: res.data.path, previewUrl, name: file.name });
+          added.push({
+            path: res.data.path, previewUrl, name: file.name,
+            thumbPath: res.data.thumbPath, hash: photo.hash,
+            originalBytes: photo.originalBytes, width: photo.width, height: photo.height,
+            deduplicated: res.data.deduplicated,
+          });
         } catch {
           toast.error(`${file.name}: não foi possível enviar essa foto.`);
         } finally {
@@ -108,6 +115,11 @@ export function PhotoUploader({
     if (target && previewUrls.current.delete(target.previewUrl)) {
       URL.revokeObjectURL(target.previewUrl);
     }
+    // Rascunho próprio que não virou memória: libera o espaço. Fotos
+    // reaproveitadas de outras memórias nunca são apagadas.
+    if (target && !target.deduplicated) {
+      void discardDraftPhoto({ path: target.path, thumbPath: target.thumbPath });
+    }
   }
 
   const canAddMore = value.length < PHOTO_LIMITS.MAX_PER_DATE;
@@ -117,7 +129,7 @@ export function PhotoUploader({
       <input
         ref={inputRef}
         type="file"
-        accept={PHOTO_LIMITS.ALLOWED_MIME_TYPES.join(",")}
+        accept={PHOTO_ACCEPT}
         multiple
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}
@@ -134,6 +146,7 @@ export function PhotoUploader({
               alt={p.name}
               fill
               sizes="120px"
+              unoptimized
               className="object-cover"
             />
             <button
@@ -181,8 +194,8 @@ export function PhotoUploader({
       )}
 
       <p className="text-xs text-muted-foreground">
-        {value.length}/{PHOTO_LIMITS.MAX_PER_DATE} fotos · jpg, png, webp ·
-        fotos grandes são otimizadas automaticamente
+        {value.length}/{PHOTO_LIMITS.MAX_PER_DATE} fotos · jpg, png, webp, heic ·{" "}
+        {PHOTO_OPTIMIZATION_NOTICE}
       </p>
     </div>
   );

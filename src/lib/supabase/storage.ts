@@ -56,5 +56,17 @@ export function buildDraftStoragePath(userId: string, filename: string): string 
   return `drafts/${userId}/${crypto.randomUUID()}.${safeExtension(filename)}`;
 }
 
+/**
+ * Foto principal e miniatura com o mesmo identificador e na mesma pasta
+ * (o banco exige a mesma pasta para aplicar as mesmas regras de leitura).
+ */
+export function buildPhotoPaths(prefix: string, mainName: string, thumbName?: string | null) {
+  const id = crypto.randomUUID();
+  return {
+    main: `${prefix}/${id}.${safeExtension(mainName)}`,
+    thumb: thumbName ? `${prefix}/${id}.thumb.${safeExtension(thumbName)}` : null,
+  };
+}
+
 // Caminhos antigos ({user_id}/{date_id}/...) continuam válidos: o Storage
 // libera a leitura para membros do espaço do encontro ao qual a foto pertence.

@@ -532,6 +532,13 @@ export type Database = {
           id: string;
           date_id: string;
           storage_path: string;
+          thumb_path: string | null;
+          mime_type: string | null;
+          size_bytes: number | null;
+          thumb_size_bytes: number | null;
+          original_size_bytes: number | null;
+          content_hash: string | null;
+          deleted_by: string | null;
           width: number | null;
           height: number | null;
           position: number;
@@ -547,6 +554,13 @@ export type Database = {
           id?: string;
           date_id: string;
           storage_path: string;
+          thumb_path?: string | null;
+          mime_type?: string | null;
+          size_bytes?: number | null;
+          thumb_size_bytes?: number | null;
+          original_size_bytes?: number | null;
+          content_hash?: string | null;
+          deleted_by?: string | null;
           width?: number | null;
           height?: number | null;
           position?: number;
@@ -562,6 +576,13 @@ export type Database = {
           id?: string;
           date_id?: string;
           storage_path?: string;
+          thumb_path?: string | null;
+          mime_type?: string | null;
+          size_bytes?: number | null;
+          thumb_size_bytes?: number | null;
+          original_size_bytes?: number | null;
+          content_hash?: string | null;
+          deleted_by?: string | null;
           width?: number | null;
           height?: number | null;
           position?: number;
@@ -683,6 +704,9 @@ export type Database = {
           storage_path: string | null;
           mime_type: string | null;
           size_bytes: number | null;
+          thumb_path: string | null;
+          processing_status: "pending_processing" | "processing" | "ready" | "failed";
+          transcoded: boolean;
           duration_seconds: number | null;
           date_id: string | null;
           position: number;
@@ -701,6 +725,9 @@ export type Database = {
           storage_path?: string | null;
           mime_type?: string | null;
           size_bytes?: number | null;
+          thumb_path?: string | null;
+          processing_status?: "pending_processing" | "processing" | "ready" | "failed";
+          transcoded?: boolean;
           duration_seconds?: number | null;
           date_id?: string | null;
           position?: number;
@@ -834,7 +861,7 @@ export type Database = {
       set_capsule_feeling: { Args: { p_capsule_id: string; p_feeling: string | null }; Returns: boolean };
       cancel_capsule: { Args: { p_capsule_id: string }; Returns: boolean };
       archive_capsule: { Args: { p_capsule_id: string }; Returns: boolean };
-      remove_capsule_item: { Args: { p_item_id: string }; Returns: string | null };
+      remove_capsule_item: { Args: { p_item_id: string }; Returns: string[] };
       withdraw_my_capsule_items: { Args: { p_capsule_id: string }; Returns: string[] };
       capsule_content_summary: {
         Args: { p_capsule_id: string };
@@ -842,6 +869,32 @@ export type Database = {
       };
       sync_capsule_notifications: { Args: Record<string, never>; Returns: number };
       mark_notifications_read: { Args: { p_ids: string[] | null }; Returns: number };
+      find_space_photo_by_hash: {
+        Args: { p_space_id: string; p_hash: string };
+        Returns: {
+          photo_id: string; date_id: string; storage_path: string; thumb_path: string | null;
+          width: number | null; height: number | null; size_bytes: number | null;
+        }[];
+      };
+      reserve_storage: { Args: { p_space_id: string; p_bytes: number; p_kind: string }; Returns: Json };
+      release_storage_reservation: { Args: { p_id: string }; Returns: undefined };
+      space_storage_summary: { Args: { p_space_id: string }; Returns: Json };
+      space_largest_photos: {
+        Args: { p_space_id: string; p_limit?: number };
+        Returns: {
+          photo_id: string; date_id: string; date_title: string; bytes: number; created_at: string;
+        }[];
+      };
+      list_space_trash: {
+        Args: { p_space_id: string };
+        Returns: {
+          kind: "memory" | "photo"; id: string; date_id: string; title: string | null;
+          thumb_path: string | null; deleted_at: string; deleted_by: string | null;
+          deleted_by_name: string | null; restore_until: string; can_restore: boolean;
+        }[];
+      };
+      restore_my_date: { Args: { p_date_id: string }; Returns: boolean };
+      restore_photo: { Args: { p_photo_id: string }; Returns: boolean };
       track_event: { Args: { p_event: string; p_space_id: string | null; p_props: Json }; Returns: undefined };
       space_plan_limit: { Args: { p_space_id: string; p_key: string }; Returns: number | null };
       soft_delete_couple_dream: { Args: { p_dream_id: string }; Returns: boolean };

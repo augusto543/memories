@@ -112,7 +112,10 @@ export async function getDateById(id: string): Promise<DateWithRelations> {
     date_tags: { tag: TagRow | null }[];
   };
 
-  const photoUrls = await getSignedUrls(row.photos.map((p) => p.storage_path));
+  const [photoUrls, thumbUrls] = await Promise.all([
+    getSignedUrls(row.photos.map((p) => p.storage_path)),
+    getSignedUrls(row.photos.map((p) => p.thumb_path ?? p.storage_path)),
+  ]);
   const tags = row.date_tags
     .map((dt) => dt.tag)
     .filter((t): t is TagRow => t !== null);
@@ -132,6 +135,7 @@ export async function getDateById(id: string): Promise<DateWithRelations> {
     updated_at: row.updated_at,
     photos: row.photos,
     photoUrls,
+    thumbUrls,
     tags,
   };
 }

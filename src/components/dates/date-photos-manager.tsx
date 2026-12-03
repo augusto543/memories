@@ -17,8 +17,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { PHOTO_LIMITS } from "@/lib/constants";
-import { prepareImageForUpload } from "@/lib/images/prepare-image";
-import { photoFileSchema } from "@/lib/validations/photo";
+import { PHOTO_ACCEPT } from "@/lib/media/config";
+import {
+  PHOTO_OPTIMIZATION_NOTICE, preparePhotoUpload, reportPhotoUpload,
+} from "@/lib/media/photo-upload";
 import { cn } from "@/lib/utils";
 
 export interface ExistingPhoto {
@@ -82,36 +84,24 @@ export function DatePhotosManager({
       for (const file of queue) {
         // Cada foto é isolada: uma falha (ou timeout) não interrompe a fila.
         try {
-          // Fotos grandes são comprimidas no browser antes de subir.
-          let upload = file;
-          if (file.size > PHOTO_LIMITS.MAX_BYTES) {
-            setOptimizing(true);
-            const prepared = await prepareImageForUpload(file);
-            if (!prepared.ok) {
-              toast.error(`${file.name}: ${prepared.error}`);
-              continue;
-            }
-            upload = prepared.file;
-          }
+          // Toda foto é otimizada no navegador (principal + miniatura).
+          setOptimizing(true);
+          const prepared = await preparePhotoUpload(file, { dateId });
           setOptimizing(false);
-
-          const parsed = photoFileSchema.safeParse(upload);
-          if (!parsed.success) {
-            toast.error(`${file.name}: ${parsed.error.issues[0]?.message}`);
+          if (!prepared.ok) {
+            toast.error(`${file.name}: ${prepared.error}`);
             continue;
           }
 
-          const fd = new FormData();
-          fd.append("dateId", dateId);
-          fd.append("file", upload);
-          const res = await uploadPhoto(fd);
+          const res = await uploadPhoto(prepared.formData);
 
           if (!res.ok) {
             toast.error(`${file.name}: ${res.error}`);
             continue;
           }
+          reportPhotoUpload(prepared.photo, res.data.deduplicated);
           // Preview imediato via objectURL; a URL assinada chega no próximo refresh.
-          const url = URL.createObjectURL(upload);
+          const url = URL.createObjectURL(prepared.photo.main);
           previewUrls.current.add(url);
           added.push({ id: res.data.id, url, isCover: false, canDelete: true, shareExternally: true, canToggleShare: true });
         } catch {
@@ -189,7 +179,7 @@ export function DatePhotosManager({
       <input
         ref={inputRef}
         type="file"
-        accept={PHOTO_LIMITS.ALLOWED_MIME_TYPES.join(",")}
+        accept={PHOTO_ACCEPT}
         multiple
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}
@@ -210,6 +200,7 @@ export function DatePhotosManager({
                 alt="Foto do encontro"
                 fill
                 sizes="120px"
+                unoptimized
                 className="object-cover"
               />
             ) : (
@@ -310,7 +301,7 @@ export function DatePhotosManager({
 
       <p className="text-xs text-muted-foreground">
         {photos.length}/{PHOTO_LIMITS.MAX_PER_DATE} fotos · toque na estrela para
-        definir a capa · fotos grandes são otimizadas automaticamente
+        definir a capa · {PHOTO_OPTIMIZATION_NOTICE}
       </p>
 
       <Dialog

@@ -204,7 +204,7 @@ const T1extra = await rows(B, `select id from time_capsule_items where capsule_i
 check("together: sealed content hidden from its own author too", T1extra.length === 0);
 check("together: privacy withdrawal after sealing (own item only)",
   !!(await fails(A, `select remove_capsule_item($1)`, [TB]))
-  && (await one(B, `select remove_capsule_item($1) is null`, [TB])) === true);
+  && (await one(B, `select cardinality(remove_capsule_item($1)) = 0`, [TB])) === true);
 await timeTravel(T1);
 await as(A, `select open_capsule($1)`, [T1]);
 check("together: after opening both read, withdrawn item stays hidden",

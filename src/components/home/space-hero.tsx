@@ -7,6 +7,7 @@ import { Camera, CalendarHeart, Loader2, PenLine } from "lucide-react";
 import { toast } from "sonner";
 import { setSpaceStartedOn, uploadSpaceCover } from "@/actions/spaces";
 import { prepareImageForUpload } from "@/lib/images/prepare-image";
+import { PHOTO_ACCEPT } from "@/lib/media/config";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -103,7 +104,7 @@ export function SpaceHero({
 
         {canWrite && (
           <div className="absolute right-3 top-3 md:right-5 md:top-5">
-            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
+            <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only"
               onChange={(e) => onCover(e.target.files?.[0])} aria-label="Escolher foto de capa" />
             <Button type="button" size="sm" variant="secondary" disabled={uploading}
               onClick={() => fileRef.current?.click()}

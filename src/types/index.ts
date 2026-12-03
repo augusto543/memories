@@ -6,6 +6,8 @@ export interface DateWithRelations extends DateRow {
   tags: TagRow[];
   /** URLs assinadas das fotos, na mesma ordem de `photos`. */
   photoUrls: string[];
+  /** Miniaturas (ou a foto principal, em fotos antigas sem miniatura). */
+  thumbUrls: string[];
 }
 
 /** Card resumido para a timeline (foto de capa + contagens). */

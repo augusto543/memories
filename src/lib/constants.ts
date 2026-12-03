@@ -6,7 +6,9 @@
  */
 export const PHOTO_LIMITS = {
   MAX_PER_DATE: 30,
+  /** Arquivo já otimizado que chega ao servidor (o original pode ser maior). */
   MAX_BYTES: 5 * 1024 * 1024,
+  MAX_THUMB_BYTES: 512 * 1024,
   ALLOWED_MIME_TYPES: ["image/jpeg", "image/png", "image/webp"] as const,
 } as const;
 

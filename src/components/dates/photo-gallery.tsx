@@ -36,6 +36,7 @@ export function PhotoGallery({ urls }: { urls: string[] }) {
                 alt={`Foto ${i + 1}`}
                 fill
                 sizes="(max-width: 768px) 50vw, 33vw"
+                unoptimized
                 className="object-cover transition-transform hover:scale-[1.02]"
               />
             </button>
@@ -127,6 +128,7 @@ function Lightbox({
           alt={`Foto ${index + 1}`}
           fill
           sizes="90vw"
+          unoptimized
           className="object-contain"
           priority
         />

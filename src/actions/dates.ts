@@ -13,6 +13,7 @@ import {
   type UpdateDateInput,
 } from "@/lib/validations/date";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
+import { attachDraftPhotoMeta } from "@/actions/photos";
 
 function revalidateMemories(id?: string) {
   revalidatePath("/home");
@@ -37,7 +38,7 @@ export async function createDate(
   const space = await getWritableActiveSpace();
   if (!space) return fail(READ_ONLY_SPACE_MESSAGE);
 
-  const { title, description, location, rating, happened_at, tags, photoPaths } =
+  const { title, description, location, rating, happened_at, tags, photoPaths, photoMeta } =
     parsed.data;
 
   const supabase = await createClient();
@@ -57,6 +58,8 @@ export async function createDate(
     // Preserve uploaded originals; failed drafts need a future admin cleanup policy.
     return fail("Não foi possível criar o encontro.");
   }
+
+  await attachDraftPhotoMeta(data, photoMeta.filter((m) => photoPaths.includes(m.path)));
 
   revalidateMemories();
   return ok({ id: data });

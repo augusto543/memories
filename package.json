@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
-    "test:db": "node supabase/tests/spaces.test.mjs && node supabase/tests/capsules.test.mjs"
+    "test:media": "node --no-warnings supabase/tests/media-unit.test.mts",
+    "test:db": "node supabase/tests/spaces.test.mjs && node supabase/tests/capsules.test.mjs && node supabase/tests/media.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

@@ -42,8 +42,8 @@ export function CapsuleItems({ capsuleId, items, names, viewerId, editable, open
               {p.mediaUrl ? (
                 <a href={p.mediaUrl} target="_blank" rel="noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.mediaUrl} alt={`Foto guardada por ${names.get(p.authorId) ?? "alguém"}`}
-                    loading="lazy" className="aspect-square w-full object-cover" />
+                  <img src={p.thumbUrl ?? p.mediaUrl} alt={`Foto guardada por ${names.get(p.authorId) ?? "alguém"}`}
+                    loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
                 </a>
               ) : <div className="aspect-square" />}
               <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/70 to-transparent p-2 text-[11px] text-white">
@@ -114,7 +114,8 @@ function ItemCard({ item, capsuleId, author, mine, editable, opened }: {
         )
       )}
       {item.kind === "video" && item.mediaUrl && (
-        <video controls preload="metadata" playsInline className="w-full rounded-xl bg-black" src={item.mediaUrl} />
+        <video controls preload={item.thumbUrl ? "none" : "metadata"} playsInline className="w-full rounded-xl bg-black"
+          src={item.mediaUrl} poster={item.thumbUrl ?? undefined} />
       )}
       {item.kind === "audio" && item.mediaUrl && (
         <audio controls preload="metadata" className="w-full" src={item.mediaUrl} />

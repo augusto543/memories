@@ -13,6 +13,7 @@ import {
   setCapsuleCover, setCapsuleFeeling, withdrawMyContributions,
 } from "@/actions/capsules";
 import { prepareImageForUpload } from "@/lib/images/prepare-image";
+import { PHOTO_ACCEPT } from "@/lib/media/config";
 import { useServerClock, countdownTo } from "@/lib/hooks/use-server-clock";
 import { capsuleStage, keptFor, MODE_LABEL, STAGE_LABEL } from "@/lib/capsules/model";
 import { formatDateTime, formatDayLong } from "@/lib/format";
@@ -184,7 +185,7 @@ function Preparing({ data, names, today, nextAnniversary }: {
         </p>
         {isAuthor && data.space.canWrite && (
           <div className="flex flex-wrap gap-2 pt-1">
-            <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
+            <input ref={coverRef} type="file" accept={PHOTO_ACCEPT} className="sr-only"
               aria-label="Escolher capa" onChange={(e) => onCover(e.target.files?.[0])} />
             <Button type="button" size="sm" variant="secondary" disabled={coverBusy} onClick={() => coverRef.current?.click()}>
               {coverBusy ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />} {c.coverUrl ? "Trocar capa" : "Capa"}
