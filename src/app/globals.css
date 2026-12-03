@@ -94,15 +94,58 @@
   html {
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
-    /* Safe areas iOS PWA */
-    height: -webkit-fill-available;
+    /* Não deixa o iOS aumentar fontes sozinho ao girar a tela (o zoom continua livre). */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
     min-height: 100vh;
-    min-height: -webkit-fill-available;
+    min-height: 100dvh;
+    /* Palavras longas quebram em vez de vazar (não muda a largura mínima). */
+    overflow-wrap: break-word;
+  }
+
+  /*
+   * Mobile First — larguras: itens de grid podem encolher até a trilha.
+   * Sem isso, um item com uma palavra/URL enorme define a largura mínima da
+   * trilha "auto" e a página inteira ganha rolagem horizontal. (As classes
+   * grid-cols-* do Tailwind já usam minmax(0, 1fr); isto cobre grids sem
+   * colunas definidas.)
+   */
+  .grid > * {
+    min-width: 0;
+  }
+
+  /*
+   * iOS dá zoom automático ao focar campos com fonte < 16px. Campos ficam com
+   * 16px no celular e voltam ao tamanho do design a partir de 768px.
+   */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
+  }
+
+  /* Foco visível consistente para teclado (WCAG 2.4.7). */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* Respeita "reduzir movimento" do sistema. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    .stagger > * { opacity: 1 !important; }
   }
 
   /* Scrollbar discreta ----------------------------------------------------- */
@@ -220,6 +263,53 @@
   /* Hide scrollbar mantendo scroll funcional ----------------------------- */
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Texto escrito por pessoas: parágrafos preservados, palavras e URLs
+     enormes quebram em qualquer ponto e nunca alargam o container. */
+  .text-user {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    min-width: 0;
+  }
+  /* Títulos e rótulos escritos por pessoas: quebram até no meio da palavra. */
+  .break-anywhere {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  /* Uma linha só, com reticências (títulos, nomes em listas). */
+  .text-clip {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Área mínima de toque (~44px) sem aumentar o desenho do ícone. */
+  .touch-target {
+    position: relative;
+  }
+  .touch-target::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+
+  /* Espaço inferior das páginas: menu fixo + indicador de gestos do iPhone. */
+  .pb-nav {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+  .bottom-nav-offset {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+  .px-safe {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
 
   /* Safe-area padding iOS PWA ------------------------------------------- */
   .pb-safe   { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }

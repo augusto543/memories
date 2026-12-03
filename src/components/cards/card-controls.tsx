@@ -45,10 +45,10 @@ export function CardControls({
 
   return (
     <div className="space-y-4 min-w-0">
-      <div role="tablist" aria-label="Personalização" className="-mx-1 flex gap-1 overflow-x-auto px-1">
+      <div role="tablist" aria-label="Personalização" className="-mx-1 flex snap-x gap-1 overflow-x-auto px-1 pb-1">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={"whitespace-nowrap rounded-full px-3.5 py-2 text-sm transition "
+            className={"min-h-10 shrink-0 snap-start whitespace-nowrap rounded-full px-3.5 text-sm transition "
               + (tab === t.id ? "bg-foreground text-background" : "border bg-card hover:border-primary/40")}>
             {t.label}
           </button>
@@ -349,7 +349,7 @@ function BackgroundPanel({ config, setConfig, hasPhotos, uploadSrc, setUploadSrc
           <div className="flex flex-wrap gap-1.5">
             {[["#1f1a17", "#6b4f3f"], ["#f4efe6", "#e2d6c4"], ["#0f172a", "#334155"], ["#2a1520", "#7a3b4f"], ["#12312b", "#4b7a6a"], ["#f7e7d3", "#e7b8a0"]].map(([a, b]) => (
               <button key={a} type="button" aria-label={`Combinação ${a} e ${b}`} onClick={() => setBg({ color: a, color2: b })}
-                className="size-8 rounded-full border" style={{ background: bg.mode === "gradient" ? `linear-gradient(135deg, ${a}, ${b})` : a }} />
+                className="touch-target size-9 rounded-full border" style={{ background: bg.mode === "gradient" ? `linear-gradient(135deg, ${a}, ${b})` : a }} />
             ))}
           </div>
         </div>
@@ -420,7 +420,7 @@ function PresetsPanel({ config, setConfig, initial }: {
                 <span className="block text-xs text-muted-foreground">{TEMPLATES.find((t) => t.id === p.templateId)?.name ?? p.templateId}</span>
               </button>
               <button type="button" aria-label={`Apagar estilo ${p.name}`} disabled={pending} onClick={() => remove(p.id)}
-                className="rounded-lg p-2 text-muted-foreground hover:text-destructive">
+                className="grid size-11 place-items-center rounded-lg text-muted-foreground hover:text-destructive">
                 <Trash2 className="size-4" />
               </button>
             </li>

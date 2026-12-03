@@ -19,6 +19,16 @@ interface CookieToSet {
  * arquivos públicos).
  */
 export async function updateSession(request: NextRequest) {
+  // Laboratório de layout (dados fictícios): só em desenvolvimento, sem sessão.
+  if (process.env.NODE_ENV !== "production" && request.nextUrl.pathname.startsWith("/dev/")) {
+    return NextResponse.next({ request });
+  }
+
+  // PWA: manifesto e ícones são estáticos e públicos — não precisam de sessão.
+  if (request.nextUrl.pathname === "/manifest.webmanifest" || request.nextUrl.pathname.startsWith("/pwa-icon/")) {
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(

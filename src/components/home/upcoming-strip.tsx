@@ -57,7 +57,7 @@ export function UpcomingStrip({ items, serverNow }: { items: UpcomingItem[]; ser
                 <span className="font-display text-4xl tabular-nums leading-none">{big}</span>
                 <span className="text-xs text-muted-foreground">{caption}</span>
               </div>
-              <p className="text-sm font-medium leading-snug line-clamp-2 break-words">{it.title}</p>
+              <p className="text-sm font-medium leading-snug line-clamp-2 break-anywhere">{it.title}</p>
             </div>
           );
           return (

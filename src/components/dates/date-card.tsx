@@ -92,7 +92,7 @@ export function DateCard({ date }: { date: DateCardType }) {
         </div>
 
         {date.description && (
-          <p className="line-clamp-2 text-sm text-muted-foreground italic break-words [overflow-wrap:anywhere]">
+          <p className="line-clamp-2 text-sm text-muted-foreground italic break-anywhere">
             {date.description}
           </p>
         )}

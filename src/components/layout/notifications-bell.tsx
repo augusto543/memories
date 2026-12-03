@@ -50,7 +50,7 @@ export function NotificationsBell({ items }: { items: BellNotification[] }) {
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 max-h-[70dvh] overflow-y-auto">
+      <DropdownMenuContent align="end" className="w-[min(20rem,calc(100vw-1.5rem))] max-h-[70dvh] overflow-y-auto">
         <DropdownMenuLabel>Avisos</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {items.length === 0 ? (

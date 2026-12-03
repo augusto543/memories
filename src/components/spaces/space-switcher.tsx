@@ -56,7 +56,7 @@ export function SpaceSwitcher({ activeId, spaces }: { activeId: string | null; s
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "inline-flex max-w-[11rem] items-center gap-1.5 rounded-full border border-border/60 px-3 py-1.5 text-xs transition hover:border-primary/40",
+          "inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border border-border/60 px-3 text-sm transition hover:border-primary/40 sm:max-w-[14rem] sm:text-xs",
           pending && "opacity-60",
         )}
         aria-label="Trocar de espaço"
@@ -65,7 +65,7 @@ export function SpaceSwitcher({ activeId, spaces }: { activeId: string | null; s
         <span className="truncate font-medium">{active.name}</span>
         <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
+      <DropdownMenuContent align="start" className="w-[min(18rem,calc(100vw-1.5rem))]">
         <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Seus espaços</DropdownMenuLabel>
         {activeList.map((s) => (
           <DropdownMenuItem key={s.id} onSelect={() => choose(s.id)}>

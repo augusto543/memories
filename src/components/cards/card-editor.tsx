@@ -85,15 +85,15 @@ export function CardEditor({ data, initialSelection, presets, premiumAllowed, ba
       </div>
 
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <Link href={backHref} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <div className="min-w-0 space-y-1">
+          <Link href={backHref} className="-ml-1 inline-flex min-h-10 items-center gap-1 rounded-lg px-1 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="size-4" /> Retrospectiva
           </Link>
-          <h1 className="font-display text-3xl md:text-4xl">Criar card</h1>
-          <p className="text-xs text-muted-foreground">{data.kindLabel} · {data.label}</p>
+          <h1 className="font-display text-[1.75rem] leading-tight md:text-4xl">Criar card</h1>
+          <p className="text-sm text-muted-foreground break-anywhere">{data.kindLabel} · {data.label}</p>
         </div>
         <button type="button" onClick={() => setExportOpen(true)} disabled={!!renderError}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-primary-foreground disabled:opacity-50">
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-50">
           <Download className="size-4" /> Exportar
         </button>
       </header>
@@ -104,33 +104,34 @@ export function CardEditor({ data, initialSelection, presets, premiumAllowed, ba
           <div className="flex flex-wrap items-center gap-2">
             <div role="radiogroup" aria-label="Card único ou sequência" className="inline-flex rounded-xl border p-1">
               <button type="button" role="radio" aria-checked={!sequence} onClick={() => setSequence(false)}
-                className={"inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs " + (!sequence ? "bg-foreground text-background" : "")}>
+                className={"inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] " + (!sequence ? "bg-foreground text-background" : "")}>
                 <RectangleVertical className="size-3.5" /> Card único
               </button>
               <button type="button" role="radio" aria-checked={sequence} onClick={() => { setSequence(true); setSlideIndex(0); }}
-                className={"inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs " + (sequence ? "bg-foreground text-background" : "")}>
+                className={"inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] " + (sequence ? "bg-foreground text-background" : "")}>
                 <Layers className="size-3.5" /> Sequência ({deck.length})
               </button>
             </div>
             <button type="button" onClick={() => setGuides((g) => !g)} aria-pressed={guides}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs">
+              className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-[13px]">
               {guides ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />} Área segura
             </button>
           </div>
 
           {sequence && (
-            <div className="flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Cards da sequência">
+            <div className="-mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Cards da sequência">
               {deck.map((s, i) => (
                 <button key={s.id} type="button" role="tab" aria-selected={i === slideIndex} onClick={() => setSlideIndex(i)}
-                  className={"whitespace-nowrap rounded-full border px-3 py-1 text-xs " + (i === slideIndex ? "border-primary bg-primary/10" : "")}>
+                  className={"min-h-9 shrink-0 snap-start whitespace-nowrap rounded-full border px-3 text-[13px] " + (i === slideIndex ? "border-primary bg-primary/10" : "")}>
                   {i + 1}. {s.label}
                 </button>
               ))}
             </div>
           )}
 
-          <div className="relative mx-auto w-full overflow-hidden rounded-2xl border bg-muted shadow-sm"
-            style={{ aspectRatio: `${format.width} / ${format.height}`, maxWidth: `min(100%, calc(68dvh * ${format.width / format.height}))` }}>
+          <div className="relative mx-auto w-full max-w-[min(100%,calc(56dvh*var(--ar)))] overflow-hidden rounded-2xl border bg-muted shadow-sm lg:max-w-[min(100%,calc(68dvh*var(--ar)))]"
+            style={{ aspectRatio: `${format.width} / ${format.height}`, ["--ar" as string]: format.width / format.height }}
+            data-card-preview>
             <canvas ref={canvasRef} width={format.width} height={format.height}
               role="img" aria-label={`Prévia do card: ${current.title}`}
               className="block size-full" />
@@ -152,7 +153,7 @@ export function CardEditor({ data, initialSelection, presets, premiumAllowed, ba
               <div className="absolute inset-0 grid place-items-center bg-background/90 p-6 text-center text-sm">{renderError}</div>
             )}
           </div>
-          <p className="text-center text-[11px] text-muted-foreground">
+          <p className="text-center text-xs text-muted-foreground">
             {format.width}×{format.height} · A imagem exportada é exatamente esta prévia{guides ? " (sem as marcações vermelhas)" : ""}.
           </p>
         </div>

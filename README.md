@@ -4,6 +4,8 @@ Um diário digital privado para casais registrarem encontros, fotos, memórias e
 
 **Stack:** Next.js 15 · TypeScript · TailwindCSS · shadcn/ui · Supabase (Auth + Postgres + Storage)
 
+> **Mobile First é obrigatório.** Toda tela é feita primeiro para 320–430 px. Regras, laboratório de layout e testes de responsividade: [docs/mobile-first.md](docs/mobile-first.md).
+
 ---
 
 ## Sumário
@@ -158,6 +160,8 @@ Abra [http://localhost:3000](http://localhost:3000). Você deve ser redirecionad
 | `npm run start`      | Sobe o build de produção |
 | `npm run lint`       | ESLint (next/typescript) |
 | `npm run type-check` | `tsc --noEmit` |
+
+Em desenvolvimento, `/dev/ui-lab` mostra os componentes com conteúdo extremo fictício (textos de 5.000 caracteres, URLs e palavras enormes) para conferir a responsividade. Testes Playwright: veja [docs/mobile-first.md](docs/mobile-first.md#4-testes).
 
 ---
 

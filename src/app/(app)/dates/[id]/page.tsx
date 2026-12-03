@@ -34,8 +34,8 @@ export default async function DateDetailPage({ params }: PageProps) {
   });
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto min-w-0 max-w-3xl space-y-6">
+      <div className="-ml-2 flex items-center justify-between">
         <Button asChild variant="ghost" size="sm">
           <Link href="/timeline">
             <ArrowLeft className="size-4" />
@@ -52,21 +52,21 @@ export default async function DateDetailPage({ params }: PageProps) {
         </div>}
       </div>
 
-      <header className="space-y-3">
+      <header className="min-w-0 space-y-3">
         <p className="text-sm text-muted-foreground first-letter:uppercase">
           {dateLabel}
         </p>
         {space && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground break-anywhere">
             Em “{space.name}” · registrado por {date.user_id === user.id ? "você" : author?.name ?? "outra pessoa"}
           </p>
         )}
-        <h1 className="font-display text-4xl tracking-tight">{date.title}</h1>
+        <h1 className="font-display text-[1.75rem] leading-tight tracking-tight break-anywhere md:text-4xl">{date.title}</h1>
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           {date.location && (
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="size-4" />
-              {date.location}
+            <span className="inline-flex min-w-0 max-w-full items-start gap-1">
+              <MapPin className="mt-0.5 size-4 shrink-0" />
+              <span className="break-anywhere">{date.location}</span>
             </span>
           )}
           {date.rating != null && (
@@ -84,7 +84,7 @@ export default async function DateDetailPage({ params }: PageProps) {
         {date.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {date.tags.map((t) => (
-              <Badge key={t.id} variant="secondary" className="font-normal">
+              <Badge key={t.id} variant="secondary" className="max-w-full font-normal break-anywhere">
                 {t.name}
               </Badge>
             ))}
@@ -95,7 +95,7 @@ export default async function DateDetailPage({ params }: PageProps) {
       {date.photoUrls.length > 0 && <PhotoGallery urls={date.photoUrls} />}
 
       {date.description && (
-        <article className="prose prose-neutral dark:prose-invert max-w-none whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl border bg-card p-6 text-base leading-relaxed">
+        <article className="prose prose-neutral dark:prose-invert max-w-none text-user rounded-2xl border bg-card p-4 text-base leading-relaxed sm:p-6">
           {date.description}
         </article>
       )}

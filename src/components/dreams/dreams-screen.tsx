@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { changeDreamStatus, deleteDream, saveDream, type DreamInput, type DreamStatus } from "@/actions/dreams";
 import type { CoupleDreamRow } from "@/types/database";
+import { ExpandableText } from "@/components/shared/expandable-text";
 import { cn } from "@/lib/utils";
 
 type Category = CoupleDreamRow["category"];
@@ -32,15 +33,17 @@ const emptyDraft = (): Draft => ({
   title: "", details: "", category: "viagem", status: "sonho", targetDate: "",
 });
 
-export function DreamsScreen({ viewerId, canWrite, dreams }: {
+export function DreamsScreen({ viewerId, canWrite, dreams, startCreating = false }: {
   viewerId: string;
   canWrite: boolean;
   dreams: CoupleDreamRow[];
+  /** Vindo do botão "Criar": abre o formulário já na entrada. */
+  startCreating?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [filter, setFilter] = useState<Filter>("todos");
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startCreating && canWrite);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
 
   const stats = useMemo(() => ({
@@ -196,13 +199,13 @@ export function DreamsScreen({ viewerId, canWrite, dreams }: {
           {visible.map((dream) => (
             <article key={dream.id} className="rounded-3xl border bg-card p-5 sm:p-6 space-y-4">
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <span className="text-xs text-primary">{CATEGORIES.find((x) => x.value === dream.category)?.label}</span>
-                  <h2 className="font-display text-xl break-words mt-1">{dream.title}</h2>
+                  <h2 className="font-display text-xl break-anywhere mt-1">{dream.title}</h2>
                 </div>
                 <Compass className="size-6 text-primary/60 shrink-0" />
               </div>
-              {dream.details && <p className="text-sm whitespace-pre-wrap break-words text-muted-foreground">{dream.details}</p>}
+              {dream.details && <ExpandableText text={dream.details} lines={3} className="text-sm text-muted-foreground" />}
               {dream.target_date && (
                 <p className="flex items-center gap-2 text-xs text-muted-foreground">
                   <CalendarDays className="size-4" /> Para {new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(dream.target_date + "T00:00:00Z"))}
@@ -213,11 +216,11 @@ export function DreamsScreen({ viewerId, canWrite, dreams }: {
               )}
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">{dream.created_by === viewerId ? "Criado por você" : "Criado por outra pessoa do espaço"}</p>
-                {canWrite && <div className="flex gap-3">
+                {canWrite && <div className="flex gap-1">
                   <button aria-label={"Editar " + dream.title} type="button" onClick={() => edit(dream)}
-                    className="text-xs text-primary" disabled={pending}><Pencil className="size-4" /></button>
+                    className="grid size-11 place-items-center rounded-xl text-primary hover:bg-primary/10" disabled={pending}><Pencil className="size-4" /></button>
                   {dream.created_by === viewerId && <button aria-label={"Apagar " + dream.title} type="button" onClick={() => remove(dream.id)}
-                    className="text-xs text-destructive" disabled={pending}><Trash2 className="size-4" /></button>}
+                    className="grid size-11 place-items-center rounded-xl text-destructive hover:bg-destructive/10" disabled={pending}><Trash2 className="size-4" /></button>}
                 </div>}
               </div>
               <label className="block space-y-1 text-xs text-muted-foreground">

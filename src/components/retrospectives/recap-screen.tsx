@@ -160,7 +160,7 @@ export function RecapScreen({ data, milestones, places, memoryOptions, today, st
                           {on && <Check className="size-3" />}
                         </span>
                         <span className="min-w-0 space-y-0.5">
-                          <span className="block font-medium break-words">{m.title}</span>
+                          <span className="block font-medium break-anywhere line-clamp-2">{m.title}</span>
                           <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                             <span>{formatDayShort(m.day, true)}</span>
                             {m.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3" />{m.location}</span>}
@@ -194,7 +194,8 @@ export function RecapScreen({ data, milestones, places, memoryOptions, today, st
                       <button type="button" aria-pressed={on} onClick={() => setSel((s) => ({ ...s, quoteId: q.id }))}
                         className={"w-full rounded-2xl border bg-card p-4 text-left transition "
                           + (on ? "border-primary ring-1 ring-primary/30" : "hover:border-primary/40")}>
-                        <p className="font-display text-lg leading-snug break-words">“{q.text}”</p>
+                        {/* Resumo: a frase completa vai para o card; aqui só o suficiente para escolher. */}
+                        <p className="font-display text-lg leading-snug text-user line-clamp-4">“{q.text}”</p>
                         <p className="mt-1 text-xs text-muted-foreground">
                           {q.authorName} · {q.source === "note" ? "notinha" : "lembrança"}
                           {!q.mine && " · compartilhamento autorizado"}
@@ -268,12 +269,13 @@ function PeriodControls({ request, years, places, memoryOptions, anniversaryCoun
   anniversaryCount: number;
   onChange: (r: RecapRequest) => void;
 }) {
-  const select = "rounded-xl border bg-background px-3 py-2.5 text-sm";
+  // max-w-full: um <select> mede pela maior opção; títulos longos não podem alargar a tela.
+  const select = "h-11 min-w-0 max-w-full rounded-xl border bg-background px-3 text-sm";
   const set = (patch: Partial<RecapRequest>) => onChange({ ...request, ...patch });
   const k = request.kind;
   if (k === "all" || k === "places" || k === "milestone") return null;
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-2xl border bg-card p-3">
+    <div className="flex min-w-0 flex-wrap items-end gap-3 rounded-2xl border bg-card p-3 [&>label]:min-w-0 [&>label]:max-w-full">
       {(k === "month" || k === "year") && (
         <label className="space-y-1 text-xs text-muted-foreground">
           <span className="block">Ano</span>
@@ -325,7 +327,7 @@ function PeriodControls({ request, years, places, memoryOptions, anniversaryCoun
           <span className="block">Lugar</span>
           <select className={select + " w-full"} value={request.place ?? ""} onChange={(e) => set({ place: e.target.value || undefined })}>
             <option value="">Escolha um lugar</option>
-            {places.map((p) => <option key={p} value={p}>{p}</option>)}
+            {places.map((p) => <option key={p} value={p}>{p.length > 60 ? p.slice(0, 57) + "…" : p}</option>)}
           </select>
         </label>
       ) : <p className="text-sm text-muted-foreground">Nenhuma memória com local registrado ainda.</p>)}
@@ -334,7 +336,11 @@ function PeriodControls({ request, years, places, memoryOptions, anniversaryCoun
           <span className="block">Memória</span>
           <select className={select + " w-full"} value={request.id ?? ""} onChange={(e) => set({ id: e.target.value || undefined })}>
             <option value="">Escolha uma memória</option>
-            {memoryOptions.map((m) => <option key={m.id} value={m.id}>{m.title} · {formatDayShort(m.day, true)}</option>)}
+            {memoryOptions.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.title.length > 60 ? m.title.slice(0, 57) + "…" : m.title} · {formatDayShort(m.day, true)}
+              </option>
+            ))}
           </select>
         </label>
       )}
@@ -358,7 +364,7 @@ function RecapHero({ data }: { data: RecapData }) {
       )}
       <div className={"flex min-h-[15rem] flex-col justify-end gap-2 p-6 md:min-h-[20rem] md:p-8 " + (cover ? "text-white" : "")}>
         <p className={"text-[11px] uppercase tracking-[0.2em] " + (cover ? "text-white/75" : "text-primary")}>{data.kindLabel}</p>
-        <h2 className="font-display text-4xl md:text-5xl leading-tight first-letter:uppercase break-words">{data.label}</h2>
+        <h2 className="font-display text-4xl md:text-5xl leading-tight first-letter:uppercase break-anywhere">{data.label}</h2>
         <p className={"text-sm " + (cover ? "text-white/80" : "text-muted-foreground")}>
           {data.range ? `${formatDayShort(data.range.from, true)} – ${formatDayShort(data.range.to, true)}` : null}
           {data.range && data.together ? " · " : null}

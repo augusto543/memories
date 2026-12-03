@@ -185,7 +185,7 @@ export function DatePhotosManager({
         onChange={(e) => handleFiles(e.target.files)}
       />
 
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5">
         {photos.map((p) => (
           <div
             key={p.id}
@@ -224,12 +224,12 @@ export function DatePhotosManager({
             )}
 
             {/* Ações */}
-            <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/70 to-transparent p-1 opacity-0 transition-opacity group-hover:opacity-100">
+            <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/70 to-transparent p-1.5 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
               {!p.isCover ? (
                 <button
                   type="button"
                   onClick={() => onSetCover(p.id)}
-                  className="inline-flex items-center gap-1 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] text-white hover:bg-white/30"
+                  className="inline-flex h-8 items-center gap-1 rounded-full bg-black/40 px-2 text-xs text-white backdrop-blur-sm hover:bg-white/30"
                   aria-label="Definir como capa"
                 >
                   <Star className="size-3" />
@@ -242,21 +242,21 @@ export function DatePhotosManager({
                 <button
                   type="button"
                   onClick={() => onToggleShare(p.id, p.shareExternally === false)}
-                  className="rounded-full bg-white/15 p-1 text-white hover:bg-white/30"
+                  className="touch-target grid size-8 place-items-center rounded-full bg-black/40 text-white backdrop-blur-sm hover:bg-white/30"
                   aria-label={p.shareExternally === false ? "Permitir em cards exportados" : "Não usar em cards exportados"}
                   title={p.shareExternally === false ? "Permitir em cards exportados" : "Não usar em cards exportados"}
                 >
-                  {p.shareExternally === false ? <Share2 className="size-3" /> : <EyeOff className="size-3" />}
+                  {p.shareExternally === false ? <Share2 className="size-4" /> : <EyeOff className="size-4" />}
                 </button>
               )}
               {p.canDelete ? (
                 <button
                   type="button"
                   onClick={() => setPendingRemove(p.id)}
-                  className="rounded-full bg-white/15 p-1 text-white hover:bg-destructive hover:text-destructive-foreground"
+                  className="touch-target grid size-8 place-items-center rounded-full bg-black/40 text-white backdrop-blur-sm hover:bg-destructive hover:text-destructive-foreground"
                   aria-label="Remover foto"
                 >
-                  <Trash2 className="size-3" />
+                  <Trash2 className="size-4" />
                 </button>
               ) : (
                 <span />

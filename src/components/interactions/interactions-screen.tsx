@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Heart, MessageCircle, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { ExpandableText } from "@/components/shared/expandable-text";
 import {
   saveWeeklyAnswer, deleteWeeklyAnswer,
   addCoupleComment, deleteCoupleComment,
@@ -143,7 +144,7 @@ function AnswerCard({ answer, viewerId, canWrite, comments, onDelete, pending }:
           <Trash2 className="size-3.5" /> Apagar
         </button>}
       </div>
-      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{answer.content}</p>
+      <ExpandableText text={answer.content} lines={6} className="text-[15px] leading-relaxed" />
       <CommentThread answerId={answer.id} comments={comments} viewerId={viewerId} canWrite={canWrite} />
     </article>
   );
@@ -190,7 +191,7 @@ function CommentThread({ answerId, comments, viewerId, canWrite }: {
           {mine && canWrite && <button type="button" onClick={() => remove(comment.id)} disabled={pending}
             aria-label="Apagar comentário" className="text-xs text-destructive">Apagar</button>}
         </div>
-        <p className="text-sm whitespace-pre-wrap break-words">{comment.content}</p>
+        <ExpandableText text={comment.content} lines={4} className="text-sm leading-relaxed" />
         {!isReply && canWrite && <button type="button" onClick={() => setReplyTo(comment.id)}
           className="text-xs text-primary underline-offset-4 hover:underline">Responder</button>}
       </div>

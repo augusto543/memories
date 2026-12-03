@@ -15,6 +15,7 @@ import {
   PhotoUploader,
   type UploadedPhoto,
 } from "@/components/dates/photo-uploader";
+import { useUnsavedChanges } from "@/lib/hooks/use-unsaved-changes";
 import { createDate, updateDate } from "@/actions/dates";
 
 interface InitialValues {
@@ -68,6 +69,12 @@ export function DateForm({
   const [photos, setPhotos] = React.useState<UploadedPhoto[]>([]);
   const [submitting, setSubmitting] = React.useState(false);
   const dateInputRef = React.useRef<HTMLInputElement>(null);
+
+  // Valores iniciais, para saber se há algo a perder ao sair.
+  const [snapshot] = React.useState(() => JSON.stringify([title, description, location, rating, happenedAt, tags]));
+  const dirty = !submitting
+    && (photos.length > 0 || JSON.stringify([title, description, location, rating, happenedAt, tags]) !== snapshot);
+  const confirmLeave = useUnsavedChanges(dirty);
 
   const happenedAtISO = React.useMemo(() => {
     const d = parseBRDate(happenedAt);
@@ -233,7 +240,7 @@ export function DateForm({
         <Button
           type="button"
           variant="ghost"
-          onClick={() => router.back()}
+          onClick={() => { if (confirmLeave()) router.back(); }}
           disabled={submitting}
         >
           Cancelar

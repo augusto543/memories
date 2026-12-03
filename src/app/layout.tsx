@@ -28,6 +28,13 @@ export const metadata: Metadata = {
   description:
     "Um diário privado para registrar os momentos que importam. Memórias, fotos, lugares e sentimentos — guardados com cuidado.",
   applicationName: "Memories",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Memories", statusBarStyle: "black-translucent" },
+  icons: {
+    icon: [{ url: "/pwa-icon/192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/pwa-icon/apple-180.png", sizes: "180x180" }],
+  },
+  formatDetection: { telephone: false },
   authors: [{ name: "Memories" }],
   keywords: ["diário", "casal", "memórias", "encontros", "relacionamento"],
   openGraph: {
@@ -45,8 +52,10 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // Zoom liberado (WCAG 1.4.4). O zoom automático do iOS ao focar campos é
+  // evitado com fonte de 16px nos campos, não bloqueando o zoom.
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({

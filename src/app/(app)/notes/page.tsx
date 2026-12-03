@@ -4,6 +4,7 @@ import { getAllNotes } from "@/lib/queries/notes";
 import { NotesBrowser } from "@/components/notes/notes-browser";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireActiveSpace } from "@/lib/spaces/active-space";
+import { NoteComposer } from "@/components/home/note-composer";
 
 export const metadata: Metadata = { title: "Notas" };
 
@@ -22,6 +23,8 @@ export default async function NotesPage() {
           Todas as notinhas deste espaço, em um só lugar.
         </p>
       </header>
+
+      {space.canWrite && <div id="nova-nota" className="scroll-mt-24"><NoteComposer /></div>}
 
       <Suspense fallback={<NotesSkeleton />}>
         <NotesSection viewerId={space.viewerId} canWrite={space.canWrite} />

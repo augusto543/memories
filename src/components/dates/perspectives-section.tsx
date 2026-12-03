@@ -59,7 +59,7 @@ export function PerspectivesSection({ dateId, viewerId, canWrite, people, entrie
           <article key={person.userId} className="rounded-2xl border bg-card p-5 space-y-3">
             <PersonHeader person={person} />
             {byUser.get(person.userId) ? (
-              <p className="whitespace-pre-wrap break-words font-display italic text-lg leading-snug">
+              <p className="text-user font-display italic text-lg leading-snug">
                 “{byUser.get(person.userId)!.content}”
               </p>
             ) : (
@@ -146,7 +146,7 @@ function MyPerspective({ dateId, person, entry, canWrite }: {
         </div>
       ) : entry ? (
         <>
-          <p className="whitespace-pre-wrap break-words font-display italic text-lg leading-snug">“{entry.content}”</p>
+          <p className="text-user font-display italic text-lg leading-snug">“{entry.content}”</p>
           {canWrite && (
             <label className="flex items-start gap-2 text-xs text-muted-foreground">
               <input type="checkbox" className="mt-0.5 size-4 accent-[hsl(var(--primary))]" checked={allow}

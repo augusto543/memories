@@ -178,8 +178,8 @@ function Preparing({ data, names, today, nextAnniversary }: {
         <p className={cn("text-[11px] uppercase tracking-[0.18em]", c.coverUrl ? "text-white/80" : "text-primary")}>
           {STAGE_LABEL[c.status === "collecting" ? "collecting" : "draft"]} · {MODE_LABEL[c.mode]}
         </p>
-        <h1 className="font-display text-4xl md:text-5xl leading-tight break-words">{c.title}</h1>
-        {c.description && <p className="text-sm opacity-85 whitespace-pre-wrap">{c.description}</p>}
+        <h1 className="font-display text-4xl md:text-5xl leading-tight break-anywhere">{c.title}</h1>
+        {c.description && <p className="text-sm opacity-85 text-user">{c.description}</p>}
         <p className="text-xs opacity-80">
           Abre em {formatDateTime(c.opensAt)} · <Participants data={data} names={names} />
         </p>
@@ -316,7 +316,7 @@ function Preparing({ data, names, today, nextAnniversary }: {
 
       {isAuthor && (
         <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-          <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          <DialogContent>
             <DialogHeader><DialogTitle>Configurações da cápsula</DialogTitle></DialogHeader>
             <CapsuleForm today={today} nextAnniversary={nextAnniversary} partners={[]}
               initial={{
@@ -382,7 +382,7 @@ function Sealed({ data, names, now, author }: { data: CapsuleDetail; names: Map<
         <p className={cn("inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em]", c.coverUrl ? "text-white/80" : "text-primary")}>
           <Lock className="size-3.5" /> Selada · {MODE_LABEL[c.mode]}
         </p>
-        <h1 className="font-display text-4xl md:text-5xl leading-tight break-words">
+        <h1 className="font-display text-4xl md:text-5xl leading-tight break-anywhere">
           {surprise ? `Uma surpresa de ${author}` : c.title}
         </h1>
         {surprise && <p className="text-sm opacity-85">“{c.title}”</p>}
@@ -514,12 +514,12 @@ function Opened({ data, names, author }: { data: CapsuleDetail; names: Map<strin
           <p className={cn("text-[11px] uppercase tracking-[0.18em]", c.coverUrl ? "text-white/80" : "text-primary")}>
             Bem-vindos ao futuro
           </p>
-          <h1 className="font-display text-4xl md:text-5xl leading-tight break-words">{c.title}</h1>
+          <h1 className="font-display text-4xl md:text-5xl leading-tight break-anywhere">{c.title}</h1>
           <p className="text-sm opacity-85">
             Criada em {formatDayLong(encounterLocalDay(c.createdAt))}
             {c.mode === "partner" ? ` por ${author}` : ""}. Ficou guardada por {keptFor(c.sealedAt ?? c.createdAt, c.opensAt)}.
           </p>
-          {c.description && <p className="text-sm opacity-80 whitespace-pre-wrap">{c.description}</p>}
+          {c.description && <p className="text-sm opacity-80 text-user">{c.description}</p>}
         </Envelope>
       </motion.div>
 
@@ -535,7 +535,7 @@ function Opened({ data, names, author }: { data: CapsuleDetail; names: Map<strin
         <h2 className="font-display text-2xl">Como foi abrir</h2>
         {data.openings.filter((o) => o.userId !== viewer && o.feeling).map((o) => (
           <blockquote key={o.userId} className="border-l-2 border-primary/50 pl-3 text-sm">
-            <p className="whitespace-pre-wrap">{o.feeling}</p>
+            <p className="text-user">{o.feeling}</p>
             <footer className="text-xs text-muted-foreground">— {names.get(o.userId) ?? "Alguém"}</footer>
           </blockquote>
         ))}
@@ -549,7 +549,7 @@ function Opened({ data, names, author }: { data: CapsuleDetail; names: Map<strin
           </div>
         ) : (
           <div className="flex items-start justify-between gap-2 text-sm">
-            <p className="whitespace-pre-wrap">{myOpening.feeling}</p>
+            <p className="text-user">{myOpening.feeling}</p>
             <Button type="button" size="icon" variant="ghost" aria-label="Editar" onClick={() => setEditingFeeling(true)}>
               <PenLine className="size-4" />
             </Button>
@@ -572,7 +572,7 @@ function Opened({ data, names, author }: { data: CapsuleDetail; names: Map<strin
       )}
 
       <Dialog open={memOpen} onOpenChange={setMemOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Transformar em memória</DialogTitle>
             <DialogDescription>
@@ -621,7 +621,7 @@ function Cancelled({ data, names }: { data: CapsuleDetail; names: Map<string, st
         <p className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] opacity-80">
           <XCircle className="size-3.5" /> Cancelada
         </p>
-        <h1 className="font-display text-4xl leading-tight break-words">{c.title}</h1>
+        <h1 className="font-display text-4xl leading-tight break-anywhere">{c.title}</h1>
         <p className="text-xs opacity-80"><Participants data={data} names={names} /></p>
       </Envelope>
       <p className="text-sm text-muted-foreground">

@@ -136,7 +136,7 @@ export function SpaceHero({
           </div>
 
           <div className="space-y-1">
-            <h1 className="font-display text-4xl md:text-6xl leading-[0.95] tracking-tight break-words">{name}</h1>
+            <h1 className="font-display text-4xl md:text-6xl leading-[0.95] tracking-tight break-anywhere">{name}</h1>
             {shared && names.length > 1 && (
               <p className="text-sm text-white/80">{names.join(" & ")}</p>
             )}

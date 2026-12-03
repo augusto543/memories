@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { useUnsavedChanges } from "@/lib/hooks/use-unsaved-changes";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -53,6 +54,9 @@ export function CapsuleForm({ today, nextAnniversary, partners, initial }: {
   const [secret, setSecret] = useState(initial?.secret ?? true);
   const [notifyDays, setNotifyDays] = useState(initial?.notifyDaysBefore ?? 7);
   const [notifyContrib, setNotifyContrib] = useState(initial?.notifyOnContribution ?? true);
+  // Ao criar: avisa antes de sair com título, descrição ou data já preenchidos.
+  useUnsavedChanges(!editing && !pending && !!(title.trim() || description.trim() || day));
+
   const suggestions = useMemo(() => openDateSuggestions(today, nextAnniversary), [today, nextAnniversary]);
 
   function submit(e: React.FormEvent) {

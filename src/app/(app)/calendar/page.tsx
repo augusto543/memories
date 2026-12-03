@@ -5,10 +5,11 @@ import { FeatureMigrationPendingError } from "@/lib/queries/migration-status";
 
 export const metadata: Metadata = { title: "Calendário" };
 
-export default async function CalendarPage() {
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ novo?: string }> }) {
+  const { novo } = await searchParams;
   try {
     const data = await getCalendarData();
-    return <CalendarScreen {...data} />;
+    return <CalendarScreen {...data} startCreating={novo === "1"} />;
   } catch (error) {
     if (!(error instanceof FeatureMigrationPendingError)) throw error;
     return (

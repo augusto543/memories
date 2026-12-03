@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ExpandableText } from "@/components/shared/expandable-text";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { NoteRow } from "@/types/database";
@@ -129,9 +130,7 @@ export function NoteCard({ note, viewerId, canWrite }: { note: NoteRow; viewerId
         </div>
       )}
 
-      <p className="font-display italic text-lg leading-snug whitespace-pre-wrap break-words [overflow-wrap:anywhere] pr-6">
-        {note.content}
-      </p>
+      <ExpandableText text={note.content} lines={6} className="font-display italic text-lg leading-snug pr-8" />
 
       <div className="mt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <time dateTime={note.created_at}>{when}{!mine && " · por outra pessoa do espaço"}</time>
@@ -139,9 +138,9 @@ export function NoteCard({ note, viewerId, canWrite }: { note: NoteRow; viewerId
           onClick={() => setConfirmOpen(true)}
           disabled={pending}
           aria-label="Apagar nota"
-          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1 rounded-full hover:bg-destructive/10 hover:text-destructive"
+          className="touch-target opacity-100 [@media(hover:hover)]:md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-2 -m-1 rounded-full hover:bg-destructive/10 hover:text-destructive"
         >
-          <X className="size-3.5" />
+          <X className="size-4" />
         </button>}
       </div>
 

@@ -79,7 +79,7 @@ export function CapsuleTile({ capsule, serverNow, names }: {
             {MODE_LABEL[capsule.mode]}
           </span>
         </div>
-        <h3 className="font-display text-2xl leading-tight break-words">{title}</h3>
+        <h3 className="font-display text-2xl leading-tight break-anywhere">{title}</h3>
         {waiting && (
           <p className="font-display text-xl tabular-nums" aria-label="Tempo até a abertura">
             {cd.days > 0 && <>{cd.days}<span className="text-xs opacity-70"> d </span></>}

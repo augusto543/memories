@@ -23,11 +23,7 @@ export interface StorageOverview {
 
 const ORDER: StorageCategory[] = ["photos", "thumbnails", "videos", "audios", "trash", "temporary", "protected", "other"];
 
-export const PLAN_LABEL: Record<string, string> = {
-  free: "Gratuito",
-  premium: "Premium",
-  premium_plus: "Premium Plus",
-};
+export { PLAN_LABEL } from "@/lib/storage/labels";
 
 /** Uso real (metadados do Storage) do espaço, por categoria. */
 export async function getStorageOverview(spaceId: string): Promise<StorageOverview> {

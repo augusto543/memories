@@ -109,12 +109,12 @@ function ItemCard({ item, capsuleId, author, mine, editable, opened }: {
             </div>
           </div>
         ) : (
-          <p className={cn("whitespace-pre-wrap break-words leading-relaxed",
+          <p className={cn("text-user leading-relaxed",
             item.kind === "letter" ? "font-display text-xl leading-[1.75rem]" : "text-sm")}>{item.body}</p>
         )
       )}
       {item.kind === "video" && item.mediaUrl && (
-        <video controls preload={item.thumbUrl ? "none" : "metadata"} playsInline className="w-full rounded-xl bg-black"
+        <video controls preload={item.thumbUrl ? "none" : "metadata"} playsInline className="max-h-[70dvh] w-full rounded-xl bg-black object-contain"
           src={item.mediaUrl} poster={item.thumbUrl ?? undefined} />
       )}
       {item.kind === "audio" && item.mediaUrl && (

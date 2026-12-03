@@ -172,7 +172,7 @@ export function ExportDialog({ open, onOpenChange, data, template, config, conte
 
   return (
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Exportar {items.length > 1 ? `${items.length} cards` : "card"}</DialogTitle>
           <DialogDescription>
@@ -182,7 +182,7 @@ export function ExportDialog({ open, onOpenChange, data, template, config, conte
 
         <div className="space-y-4 text-sm">
           <ul className="space-y-1 rounded-xl border bg-muted/40 p-3 text-xs">
-            {included.map((line) => <li key={line} className="break-words">• {line}</li>)}
+            {included.map((line) => <li key={line} className="break-anywhere">• {line}</li>)}
           </ul>
 
           <fieldset className="flex gap-2">

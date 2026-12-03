@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Heart, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { saveSpecialEvent, deleteSpecialEvent } from "@/actions/calendar";
+import { ExpandableText } from "@/components/shared/expandable-text";
 import { cn } from "@/lib/utils";
 import {
   dayDifference, encounterLocalDay,
@@ -42,12 +43,12 @@ function dateLabel(day: string, options?: Intl.DateTimeFormatOptions): string {
   }).format(toDateOnlyUTC(day));
 }
 
-export function CalendarScreen({ today, viewerId, canWrite, events, encounters }: Props) {
+export function CalendarScreen({ today, viewerId, canWrite, events, encounters, startCreating = false }: Props & { startCreating?: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selectedDay, setSelectedDay] = useState(today);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startCreating && canWrite);
   const [draft, setDraft] = useState<Draft>(blankDraft(today));
 
   const currentYear = Number(month.slice(0, 4));
@@ -210,15 +211,15 @@ export function CalendarScreen({ today, viewerId, canWrite, events, encounters }
             )}
             {selected.special.map((event) => (
               <div key={event.id} className="rounded-xl bg-muted/50 p-3 space-y-1">
-                <p className="text-sm font-medium">💗 {event.title}</p>
-                {event.description && <p className="text-xs whitespace-pre-wrap">{event.description}</p>}
+                <p className="text-sm font-medium break-anywhere">💗 {event.title}</p>
+                {event.description && <ExpandableText text={event.description} lines={3} className="text-sm" />}
                 <p className="text-xs text-muted-foreground">
                   {event.repeats_annually ? "Repete todo ano · " : ""}
                   {event.user_id === viewerId ? "Criado por você" : "Criado por outra pessoa do espaço"}
                 </p>
-                {canWrite && viewerId === event.user_id && <div className="flex gap-3 pt-1">
-                  <button type="button" onClick={() => beginEdit(event)} className="text-xs underline">Editar</button>
-                  <button type="button" disabled={pending} onClick={() => remove(event.id)} className="text-xs text-destructive">Apagar</button>
+                {canWrite && viewerId === event.user_id && <div className="flex gap-2 pt-1">
+                  <button type="button" onClick={() => beginEdit(event)} className="min-h-10 rounded-lg px-3 text-sm underline-offset-4 hover:bg-muted">Editar</button>
+                  <button type="button" disabled={pending} onClick={() => remove(event.id)} className="min-h-10 rounded-lg px-3 text-sm text-destructive hover:bg-destructive/10">Apagar</button>
                 </div>}
               </div>
             ))}

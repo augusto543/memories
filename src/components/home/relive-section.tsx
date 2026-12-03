@@ -50,7 +50,7 @@ function ReliveCard({ item, large }: { item: ReliveItem; large?: boolean }) {
           <div aria-hidden className={item.coverUrl ? "absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/20 to-transparent" : ""} />
           <div className={"p-5 md:p-6 space-y-1.5 " + (item.coverUrl ? "text-white" : "")}>
             <p className={"text-[11px] uppercase tracking-[0.18em] " + (item.coverUrl ? "text-white/75" : "text-primary")}>{item.label}</p>
-            <h3 className="font-display text-3xl leading-tight break-words">{item.title}</h3>
+            <h3 className="font-display text-3xl leading-tight break-anywhere">{item.title}</h3>
             <Meta item={item} light={!!item.coverUrl} />
           </div>
         </>

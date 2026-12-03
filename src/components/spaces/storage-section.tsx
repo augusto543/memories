@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { AlertTriangle, ChevronRight, Trash2 } from "lucide-react";
 import { formatBytes } from "@/lib/capsules/model";
-import { PLAN_LABEL, type StorageCategory, type StorageOverview } from "@/lib/queries/storage";
+import { PLAN_LABEL } from "@/lib/storage/labels";
+import type { StorageCategory, StorageOverview } from "@/lib/queries/storage";
 import { cn } from "@/lib/utils";
 
 const LABEL: Record<StorageCategory, string> = {

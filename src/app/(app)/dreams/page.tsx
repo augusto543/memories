@@ -5,10 +5,11 @@ import { DreamsScreen } from "@/components/dreams/dreams-screen";
 
 export const metadata: Metadata = { title: "Sonhos e planos" };
 
-export default async function DreamsPage() {
+export default async function DreamsPage({ searchParams }: { searchParams: Promise<{ novo?: string }> }) {
+  const { novo } = await searchParams;
   try {
     const data = await getDreamsData();
-    return <DreamsScreen {...data} />;
+    return <DreamsScreen {...data} startCreating={novo === "1"} />;
   } catch (error) {
     if (!(error instanceof FeatureMigrationPendingError)) throw error;
     return (

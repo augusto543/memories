@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <main className="relative min-h-screen overflow-hidden bg-background">
+    <main className="relative min-h-dvh overflow-hidden bg-background">
       {/* Background aurora gradient */}
       <div
         aria-hidden
@@ -21,7 +21,7 @@ export default function LoginPage() {
         className="pointer-events-none absolute inset-0 bg-noise opacity-[0.015]"
       />
 
-      <div className="relative z-10 flex min-h-screen items-center justify-center px-4">
+      <div className="relative z-10 flex min-h-dvh items-center justify-center py-8 px-safe">
         <div className="w-full max-w-sm">
           {/* Logo / heading */}
           <div className="mb-10 text-center">
