@@ -2,30 +2,21 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/require-user";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 import { FeatureMigrationPendingError, isMissingFeatureTable } from "@/lib/queries/migration-status";
 import type { CoupleDreamRow } from "@/types/database";
 
 export async function getDreamsData(): Promise<{
   viewerId: string;
-  coupleId: string | null;
+  canWrite: boolean;
   dreams: CoupleDreamRow[];
 }> {
   const user = await requireUser();
+  const space = await requireActiveSpace();
   const supabase = await createClient();
-  const { data: membership, error: memberError } = await supabase
-    .from("couple_members")
-    .select("couple_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (memberError) {
-    console.error("[queries/getDreamsData] membership", memberError);
-    throw new Error("Não foi possível consultar o espaço do casal.");
-  }
-  if (!membership) return { viewerId: user.id, coupleId: null, dreams: [] };
-
   const { data, error } = await supabase.from("couple_dreams")
     .select("*")
-    .eq("couple_id", membership.couple_id)
+    .eq("space_id", space.id)
     .eq("is_deleted", false)
     .order("created_at", { ascending: false })
     .limit(500);
@@ -37,7 +28,7 @@ export async function getDreamsData(): Promise<{
   }
   return {
     viewerId: user.id,
-    coupleId: membership.couple_id,
+    canWrite: space.canWrite,
     dreams: data ?? [],
   };
 }

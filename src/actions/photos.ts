@@ -4,30 +4,34 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/require-user";
 import {
-  assertOwnsDate,
-  assertOwnsPhoto,
+  assertCanAccessDate,
+  assertCanAccessPhoto,
 } from "@/lib/auth/assert-ownership";
 import { uploadPhotoSchema, photoIdSchema } from "@/lib/validations/photo";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
 import {
   PHOTOS_BUCKET,
-  buildStoragePath,
+  buildDraftStoragePath,
+  buildSpaceStoragePath,
 } from "@/lib/supabase/storage";
 import { PHOTO_LIMITS } from "@/lib/constants";
+import { getWritableActiveSpace, READ_ONLY_SPACE_MESSAGE } from "@/lib/spaces/active-space";
+
+function revalidateDate(dateId: string) {
+  revalidatePath(`/dates/${dateId}`);
+  revalidatePath("/timeline");
+  revalidatePath("/home");
+  revalidatePath("/dashboard");
+}
 
 /**
- * Upload de UMA foto para um encontro existente.
- * Fluxo:
- *   1. Auth + ownership do dateId
- *   2. Valida arquivo (tipo, tamanho)
- *   3. Upload no Storage usando path { userId/dateId/uuid.ext }
- *   4. INSERT em photos. Trigger enforce_photo_limit_per_date barra no limite.
- *   5. Em falha do INSERT, remove o arquivo órfão.
+ * Upload de UMA foto para um encontro existente. Qualquer membro ativo do
+ * espaço pode adicionar fotos. Caminho: spaces/{space_id}/{date_id}/uuid.ext.
  */
 export async function uploadPhoto(
   formData: FormData,
 ): Promise<ActionResult<{ id: string; path: string }>> {
-  const user = await requireUser();
+  await requireUser();
 
   const input = {
     dateId: formData.get("dateId"),
@@ -38,20 +42,18 @@ export async function uploadPhoto(
     return fail("Arquivo ou ID inválido", parsed.error.flatten().fieldErrors);
   }
 
-  await assertOwnsDate(parsed.data.dateId);
+  const { space_id } = await assertCanAccessDate(parsed.data.dateId);
 
   const supabase = await createClient();
 
-  // Próxima position (sem contar concorrência — para múltiplos uploads
-  // simultâneos a ordem final pode ter empates; isso é cosmético).
+  // Próxima position (sem contar concorrência — empates são cosméticos).
   const { count } = await supabase
     .from("photos")
     .select("id", { count: "exact", head: true })
     .eq("date_id", parsed.data.dateId);
 
-  const path = buildStoragePath(user.id, parsed.data.dateId, parsed.data.file.name);
+  const path = buildSpaceStoragePath(space_id, parsed.data.dateId, parsed.data.file.name);
 
-  // Upload no Storage. contentType vem da File API.
   const { error: upErr } = await supabase.storage
     .from(PHOTOS_BUCKET)
     .upload(path, parsed.data.file, {
@@ -61,7 +63,7 @@ export async function uploadPhoto(
 
   if (upErr) {
     console.error("[actions/uploadPhoto] storage upload", upErr);
-    return fail("Não foi possível subir a foto.");
+    return fail("Não foi possível subir a foto. Espaços arquivados são somente leitura.");
   }
 
   const { data: row, error: insErr } = await supabase
@@ -84,21 +86,19 @@ export async function uploadPhoto(
     );
   }
 
-  revalidatePath(`/dates/${parsed.data.dateId}`);
-  revalidatePath("/timeline");
-  revalidatePath("/home");
+  revalidateDate(parsed.data.dateId);
   return ok({ id: row.id, path });
 }
 
 /**
- * Upload "solto" (antes do create de um encontro novo). Retorna apenas o path.
- * Usado pelo formulário de novo encontro: o cliente faz N uploads para juntar
- * paths e depois chama createDate(photoPaths=[...]).
+ * Upload "solto" (antes de criar um encontro). Retorna apenas o path, na
+ * pasta de rascunhos do próprio usuário: drafts/{user_id}/uuid.ext.
  */
 export async function uploadDraftPhoto(
   formData: FormData,
 ): Promise<ActionResult<{ path: string }>> {
   const user = await requireUser();
+  if (!(await getWritableActiveSpace())) return fail(READ_ONLY_SPACE_MESSAGE);
 
   const file = formData.get("file");
   const parsed = uploadPhotoSchema.shape.file.safeParse(file);
@@ -107,8 +107,7 @@ export async function uploadDraftPhoto(
   }
 
   const supabase = await createClient();
-  // Folder = userId/_drafts/uuid.ext. RLS aceita pois (foldername)[1] = userId.
-  const path = buildStoragePath(user.id, "_drafts", parsed.data.name);
+  const path = buildDraftStoragePath(user.id, parsed.data.name);
 
   const { error } = await supabase.storage
     .from(PHOTOS_BUCKET)
@@ -121,10 +120,7 @@ export async function uploadDraftPhoto(
   return ok({ path });
 }
 
-/**
- * Define uma foto como capa do encontro. Remove a capa anterior antes de
- * marcar a nova (índice único parcial garante no máx. 1 capa por encontro).
- */
+/** Define a capa do encontro (qualquer membro ativo do espaço). */
 export async function setCoverPhoto(input: {
   id: string;
 }): Promise<ActionResult> {
@@ -133,35 +129,38 @@ export async function setCoverPhoto(input: {
   const parsed = photoIdSchema.safeParse(input);
   if (!parsed.success) return fail("ID inválido");
 
-  const { date_id } = await assertOwnsPhoto(parsed.data.id);
+  const { date_id } = await assertCanAccessPhoto(parsed.data.id);
 
   const supabase = await createClient();
 
-  // 1. Limpa capa anterior do mesmo encontro.
-  await supabase
+  const { error: clearErr } = await supabase
     .from("photos")
     .update({ is_cover: false })
     .eq("date_id", date_id)
     .eq("is_cover", true);
-
-  // 2. Marca a nova capa.
-  const { error } = await supabase
-    .from("photos")
-    .update({ is_cover: true })
-    .eq("id", parsed.data.id);
-  if (error) {
-    console.error("[actions/setCoverPhoto]", error);
+  if (clearErr) {
+    console.error("[actions/setCoverPhoto] clear", clearErr);
     return fail("Erro ao definir capa.");
   }
 
-  revalidatePath(`/dates/${date_id}`);
-  revalidatePath("/timeline");
-  revalidatePath("/home");
+  const { data, error } = await supabase
+    .from("photos")
+    .update({ is_cover: true })
+    .eq("id", parsed.data.id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) {
+    console.error("[actions/setCoverPhoto]", error);
+    return fail(error ? "Erro ao definir capa." : READ_ONLY_SPACE_MESSAGE);
+  }
+
+  revalidateDate(date_id);
   return ok(undefined);
 }
 
 /**
- * Deleta uma foto. Apaga do Storage (best-effort) e da tabela.
+ * Oculta uma foto (exclusão lógica). Permitido a quem enviou a foto ou a quem
+ * criou o encontro. O arquivo permanece no Storage.
  */
 export async function deletePhoto(input: {
   id: string;
@@ -171,8 +170,7 @@ export async function deletePhoto(input: {
   const parsed = photoIdSchema.safeParse(input);
   if (!parsed.success) return fail("ID inválido");
 
-  // Necessário para revalidar a página do encontro após a operação.
-  const { date_id } = await assertOwnsPhoto(parsed.data.id);
+  const { date_id } = await assertCanAccessPhoto(parsed.data.id);
 
   const supabase = await createClient();
   const { data: deleted, error } = await supabase.rpc("soft_delete_my_photo", {
@@ -180,14 +178,10 @@ export async function deletePhoto(input: {
   });
   if (error) {
     console.error("[actions/deletePhoto] RPC failed", error);
-    return fail("Não foi possível remover a foto. Verifique a migration de exclusão lógica.");
+    return fail("Não foi possível remover a foto.");
   }
-  if (!deleted) return fail("Foto não encontrada ou sem permissão para apagar.");
+  if (!deleted) return fail("Só quem enviou a foto ou criou o encontro pode removê-la.");
 
-  // A foto continua no Storage para eventual recuperação.
-  revalidatePath(`/dates/${date_id}`);
-  revalidatePath("/timeline");
-  revalidatePath("/home");
-  revalidatePath("/dashboard");
+  revalidateDate(date_id);
   return ok(undefined);
 }

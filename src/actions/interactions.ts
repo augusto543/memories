@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/require-user";
 import { mondayOfWeek, todayInAppTimeZone } from "@/lib/calendar";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
+import { getWritableActiveSpace, READ_ONLY_SPACE_MESSAGE } from "@/lib/spaces/active-space";
 
 const answerInput = z.object({ content: z.string().trim().min(1).max(1500) });
 const commentInput = z.object({
@@ -15,31 +16,21 @@ const commentInput = z.object({
 });
 const idInput = z.object({ id: z.string().uuid() });
 
-async function myCoupleId(userId: string): Promise<string | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("couple_members")
-    .select("couple_id")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (error) throw new Error("Não foi possível consultar o casal.");
-  return data?.couple_id ?? null;
-}
-
-/** One current-week answer per partner; editing keeps discussion attached. */
+/** One current-week answer per member; editing keeps discussion attached. */
 export async function saveWeeklyAnswer(input: { content: string }): Promise<ActionResult<{ id: string }>> {
   const user = await requireUser();
   const parsed = answerInput.safeParse(input);
   if (!parsed.success) return fail("Escreva uma resposta de até 1500 caracteres.");
 
-  const coupleId = await myCoupleId(user.id);
-  if (!coupleId) return fail("Conecte seu casal antes de responder.");
+  const space = await getWritableActiveSpace();
+  if (!space) return fail(READ_ONLY_SPACE_MESSAGE);
+  const spaceId = space.id;
   const weekStart = mondayOfWeek(todayInAppTimeZone());
   const supabase = await createClient();
   const { data: current, error: selectError } = await supabase
     .from("weekly_answers")
     .select("id")
-    .eq("couple_id", coupleId)
+    .eq("space_id", spaceId)
     .eq("user_id", user.id)
     .eq("week_start", weekStart)
     .eq("is_deleted", false)
@@ -61,7 +52,7 @@ export async function saveWeeklyAnswer(input: { content: string }): Promise<Acti
     }
   } else {
     const { data: created, error } = await supabase.from("weekly_answers").insert({
-      couple_id: coupleId,
+      space_id: spaceId,
       user_id: user.id,
       week_start: weekStart,
       content: parsed.data.content,
@@ -88,8 +79,9 @@ export async function addCoupleComment(input: {
   const parsed = commentInput.safeParse(input);
   if (!parsed.success) return fail("Comentário inválido (limite de 1000 caracteres).");
 
-  const coupleId = await myCoupleId(user.id);
-  if (!coupleId) return fail("Conecte seu casal antes de comentar.");
+  const space = await getWritableActiveSpace();
+  if (!space) return fail(READ_ONLY_SPACE_MESSAGE);
+  const spaceId = space.id;
   const supabase = await createClient();
 
   // Defense in depth: the DB RLS repeats these checks.
@@ -97,7 +89,7 @@ export async function addCoupleComment(input: {
     .from("weekly_answers")
     .select("id")
     .eq("id", parsed.data.answerId)
-    .eq("couple_id", coupleId)
+    .eq("space_id", spaceId)
     .eq("is_deleted", false)
     .maybeSingle();
   if (!answer) return fail("Resposta não encontrada.");
@@ -108,7 +100,7 @@ export async function addCoupleComment(input: {
       .select("id")
       .eq("id", parsed.data.parentId)
       .eq("answer_id", parsed.data.answerId)
-      .eq("couple_id", coupleId)
+      .eq("space_id", spaceId)
       .is("parent_id", null)
       .eq("is_deleted", false)
       .maybeSingle();
@@ -116,7 +108,7 @@ export async function addCoupleComment(input: {
   }
 
   const { error } = await supabase.from("couple_comments").insert({
-    couple_id: coupleId,
+    space_id: spaceId,
     answer_id: parsed.data.answerId,
     parent_id: parsed.data.parentId ?? null,
     user_id: user.id,

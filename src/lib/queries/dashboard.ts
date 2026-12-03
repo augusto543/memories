@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getSignedUrls } from "@/lib/supabase/storage";
-import { requireUser } from "@/lib/auth/require-user";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 import type { DashboardStats, DateCard } from "@/types";
 import type { DateRow, PhotoRow, TagRow } from "@/types/database";
 
@@ -13,7 +13,7 @@ import type { DateRow, PhotoRow, TagRow } from "@/types/database";
  * e isso evita uma RPC dedicada. Se a escala mudar, criamos materialized view.
  */
 export async function getDashboardStats(): Promise<DashboardStats> {
-  await requireUser();
+  const space = await requireActiveSpace();
   const supabase = await createClient();
 
   const [datesRes, photosCountRes, topRes] = await Promise.all([
@@ -21,11 +21,13 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     supabase
       .from("dates")
       .select("id, rating, location, happened_at")
+      .eq("space_id", space.id)
       .eq("is_deleted", false),
     // Contagem de fotos (head: true só conta, não traz rows)
     supabase
       .from("photos")
-      .select("id", { count: "exact", head: true })
+      .select("id, dates!inner(space_id)", { count: "exact", head: true })
+      .eq("dates.space_id", space.id)
       .eq("is_deleted", false),
     // Top 3 mais bem avaliados, com capa
     supabase
@@ -37,6 +39,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
         date_tags ( tag:tags ( id, name ) )
       `,
       )
+      .eq("space_id", space.id)
       .eq("is_deleted", false)
       .not("rating", "is", null)
       .order("rating", { ascending: false })

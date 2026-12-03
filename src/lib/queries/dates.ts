@@ -2,6 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSignedUrls } from "@/lib/supabase/storage";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 import { requireUser } from "@/lib/auth/require-user";
 import type { DateCard, DateWithRelations } from "@/types";
 import type { DateRow, PhotoRow, TagRow } from "@/types/database";
@@ -10,10 +11,10 @@ import type { DateRow, PhotoRow, TagRow } from "@/types/database";
  * Listagem de encontros para a timeline. Ordem por data do encontro (desc).
  * Hidrata com a foto de capa (primeira) e tags básicas.
  *
- * Não cacheado em unstable_cache pois é per-user.
+ * Sempre do espaço selecionado (o RLS garante que o usuário participa dele).
  */
 export async function getDates(limit = 50): Promise<DateCard[]> {
-  await requireUser();
+  const space = await requireActiveSpace();
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -25,6 +26,7 @@ export async function getDates(limit = 50): Promise<DateCard[]> {
       date_tags ( tag:tags ( id, name ) )
     `,
     )
+    .eq("space_id", space.id)
     .eq("is_deleted", false)
     .order("happened_at", { ascending: false })
     .eq("photos.is_deleted", false)
@@ -77,7 +79,7 @@ export async function getDates(limit = 50): Promise<DateCard[]> {
 
 /**
  * Detalhe completo de um encontro com fotos (ordenadas) e tags.
- * Lança 404 se não existir ou não pertencer ao usuário.
+ * Lança 404 se não existir ou se o usuário não participa do espaço dele.
  */
 export async function getDateById(id: string): Promise<DateWithRelations> {
   await requireUser();
@@ -117,6 +119,7 @@ export async function getDateById(id: string): Promise<DateWithRelations> {
 
   return {
     id: row.id,
+    space_id: row.space_id,
     user_id: row.user_id,
     is_deleted: row.is_deleted,
     deleted_at: row.deleted_at,

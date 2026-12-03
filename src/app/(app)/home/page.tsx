@@ -25,10 +25,13 @@ import { NoteComposer } from "@/components/home/note-composer";
 import { NotesList } from "@/components/home/notes-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRating } from "@/lib/utils";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 
 export const metadata: Metadata = { title: "Início" };
 
-export default function HomePage() {
+export default async function HomePage() {
+  // Sem espaço ainda: leva para a criação antes de começar o streaming.
+  const space = await requireActiveSpace();
   return (
     <>
       <HomeBackground />
@@ -47,7 +50,7 @@ export default function HomePage() {
           <Link href="/interactions" className="rounded-2xl border bg-card/70 p-5 transition hover:border-primary/40">
             <MessagesSquare className="size-6 text-primary mb-2" />
             <h2 className="font-display text-xl">Entre nós</h2>
-            <p className="text-xs text-muted-foreground">Perguntas semanais e conversas do casal.</p>
+            <p className="text-xs text-muted-foreground">Perguntas semanais e conversas do espaço.</p>
           </Link>
           <Link href="/dreams" className="rounded-2xl border bg-card/70 p-5 transition hover:border-primary/40">
             <Compass className="size-6 text-primary mb-2" />
@@ -67,9 +70,9 @@ export default function HomePage() {
 
         <section className="space-y-5">
           <SectionTitle eyebrow="momentos" title="nossas notinhas" />
-          <NoteComposer />
+          {space.canWrite && <NoteComposer />}
           <Suspense fallback={<NotesSkeleton />}>
-            <NotesSection />
+            <NotesSection viewerId={space.viewerId} canWrite={space.canWrite} />
           </Suspense>
         </section>
 
@@ -120,9 +123,9 @@ async function HomeReminders() {
   );
 }
 
-async function NotesSection() {
+async function NotesSection({ viewerId, canWrite }: { viewerId: string; canWrite: boolean }) {
   const notes = await getRecentNotes(6);
-  return <NotesList notes={notes} />;
+  return <NotesList notes={notes} viewerId={viewerId} canWrite={canWrite} />;
 }
 
 async function StatsSection() {

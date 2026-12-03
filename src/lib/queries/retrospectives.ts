@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireUser } from "@/lib/auth/require-user";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 import { encounterLocalDay, todayInAppTimeZone } from "@/lib/calendar";
 
 export type RecapMode = "month" | "year";
@@ -19,7 +19,6 @@ export interface RetrospectiveData {
   year: number;
   month: number;
   label: string;
-  viewerIsOwner: true;
   totalDates: number;
   totalPhotos: number;
   totalNotes: number;
@@ -54,13 +53,13 @@ type DateSummary = {
   photos: { id: string }[];
 };
 
-/** Only the caller's existing private, active records are summarized. */
+/** Active records of the selected space are summarized. */
 export async function getRetrospectiveData(input: {
   mode: RecapMode;
   year: number;
   month: number;
 }): Promise<RetrospectiveData> {
-  const user = await requireUser();
+  const space = await requireActiveSpace();
   const { mode, year, month } = input;
   if (!["month", "year"].includes(mode) ||
       !Number.isInteger(year) || year < 2000 || year > 2100 ||
@@ -78,7 +77,7 @@ export async function getRetrospectiveData(input: {
   while (true) {
     const { data, error } = await supabase.from("dates")
       .select("id,title,happened_at,rating,location,photos(id)")
-      .eq("user_id", user.id)
+      .eq("space_id", space.id)
       .eq("is_deleted", false)
       .eq("photos.is_deleted", false)
       .gte("happened_at", start)
@@ -98,7 +97,7 @@ export async function getRetrospectiveData(input: {
 
   const { count: totalNotes, error: noteError } = await supabase.from("notes")
     .select("id", { head: true, count: "exact" })
-    .eq("user_id", user.id)
+    .eq("space_id", space.id)
     .eq("is_deleted", false)
     .gte("created_at", start)
     .lt("created_at", end);
@@ -141,7 +140,6 @@ export async function getRetrospectiveData(input: {
     year,
     month,
     label: mode === "year" ? `Ano de ${year}` : `${MONTHS[month - 1]} de ${year}`,
-    viewerIsOwner: true,
     totalDates: all.length,
     totalPhotos: all.reduce((count, row) => count + (row.photos?.length ?? 0), 0),
     totalNotes: totalNotes ?? 0,

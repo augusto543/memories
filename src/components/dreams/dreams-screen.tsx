@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import {
-  CalendarDays, Check, Compass, Heart, Pencil, Plus, Sparkles, Trash2,
+  CalendarDays, Check, Compass, Pencil, Plus, Sparkles, Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { changeDreamStatus, deleteDream, saveDream, type DreamInput, type DreamStatus } from "@/actions/dreams";
@@ -33,9 +32,9 @@ const emptyDraft = (): Draft => ({
   title: "", details: "", category: "viagem", status: "sonho", targetDate: "",
 });
 
-export function DreamsScreen({ viewerId, coupleId, dreams }: {
+export function DreamsScreen({ viewerId, canWrite, dreams }: {
   viewerId: string;
-  coupleId: string | null;
+  canWrite: boolean;
   dreams: CoupleDreamRow[];
 }) {
   const router = useRouter();
@@ -94,24 +93,6 @@ export function DreamsScreen({ viewerId, coupleId, dreams }: {
     });
   }
 
-  if (!coupleId) {
-    return (
-      <div className="mx-auto max-w-2xl space-y-5 py-8">
-        <h1 className="font-display italic text-4xl md:text-6xl text-gradient">sonhos e planos</h1>
-        <div className="rounded-3xl border bg-card p-6 space-y-4">
-          <Heart className="size-9 text-primary" />
-          <h2 className="font-display text-2xl">Tudo que ainda vamos viver</h2>
-          <p className="text-sm text-muted-foreground">
-            A lista de sonhos é compartilhada com seu par. Crie um espaço do casal ou aceite um convite para começar.
-          </p>
-          <Link href="/couple" className="inline-block rounded-xl bg-primary px-5 py-3 text-sm text-primary-foreground">
-            Ir para nosso espaço
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-8">
       <header className="space-y-3">
@@ -158,9 +139,9 @@ export function DreamsScreen({ viewerId, coupleId, dreams }: {
             </button>
           ))}
         </div>
-        <button type="button" onClick={create} className="flex gap-2 items-center rounded-xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">
+        {canWrite && <button type="button" onClick={create} className="flex gap-2 items-center rounded-xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">
           <Plus className="size-4" /> Novo sonho
-        </button>
+        </button>}
       </div>
 
       {editing && (
@@ -231,17 +212,17 @@ export function DreamsScreen({ viewerId, coupleId, dreams }: {
                 <p className="flex items-center gap-2 text-xs text-primary"><Check className="size-4" /> Sonho realizado!</p>
               )}
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground">{dream.created_by === viewerId ? "Criado por você" : "Criado pelo seu par"}</p>
-                <div className="flex gap-3">
+                <p className="text-xs text-muted-foreground">{dream.created_by === viewerId ? "Criado por você" : "Criado por outra pessoa do espaço"}</p>
+                {canWrite && <div className="flex gap-3">
                   <button aria-label={"Editar " + dream.title} type="button" onClick={() => edit(dream)}
                     className="text-xs text-primary" disabled={pending}><Pencil className="size-4" /></button>
-                  <button aria-label={"Apagar " + dream.title} type="button" onClick={() => remove(dream.id)}
-                    className="text-xs text-destructive" disabled={pending}><Trash2 className="size-4" /></button>
-                </div>
+                  {dream.created_by === viewerId && <button aria-label={"Apagar " + dream.title} type="button" onClick={() => remove(dream.id)}
+                    className="text-xs text-destructive" disabled={pending}><Trash2 className="size-4" /></button>}
+                </div>}
               </div>
               <label className="block space-y-1 text-xs text-muted-foreground">
                 Progresso
-                <select disabled={pending} value={dream.status}
+                <select disabled={pending || !canWrite} value={dream.status}
                   onChange={(e) => updateStatus(dream.id, e.target.value as DreamStatus)}
                   className="block w-full rounded-xl border bg-background p-2.5 text-sm text-foreground">
                   {STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
@@ -253,7 +234,7 @@ export function DreamsScreen({ viewerId, coupleId, dreams }: {
       )}
 
       <p className="text-xs text-muted-foreground">
-        Os sonhos e seus progressos são visíveis somente para os membros do casal. Nenhuma exclusão remove os dados definitivamente.
+        Os sonhos e seus progressos são visíveis somente para as pessoas deste espaço. Nenhuma exclusão remove os dados definitivamente.
       </p>
     </div>
   );

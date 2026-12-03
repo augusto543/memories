@@ -10,7 +10,7 @@ import { MOOD_VALUES, type Mood } from "@/lib/validations/note";
 import { cn } from "@/lib/utils";
 import type { NoteRow } from "@/types/database";
 
-export function NotesBrowser({ notes }: { notes: NoteRow[] }) {
+export function NotesBrowser({ notes, viewerId, canWrite }: { notes: NoteRow[]; viewerId: string; canWrite: boolean }) {
   const [query, setQuery] = useState("");
   const [mood, setMood] = useState<Mood | null>(null);
 
@@ -93,7 +93,7 @@ export function NotesBrowser({ notes }: { notes: NoteRow[] }) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <AnimatePresence mode="popLayout">
             {filtered.map((n) => (
-              <NoteCard key={n.id} note={n} />
+              <NoteCard key={n.id} note={n} viewerId={viewerId} canWrite={canWrite} />
             ))}
           </AnimatePresence>
         </div>

@@ -252,32 +252,45 @@ Toda mutação:
 
 ## 9. Modelo de dados e segurança
 
+### Espaços
+
+Todo conteúdo pertence a um **espaço** (`space_id`), individual ou compartilhado. Um usuário pode ter vários espaços, com isolamento total entre eles. Detalhes e guia de publicação: [docs/spaces-rollout.md](docs/spaces-rollout.md).
+
 ### Tabelas
 
 | Tabela | Descrição |
 |---|---|
-| `profiles`     | Sincronizado de `auth.users` via trigger. Tem `partner_id` para feature futura de casal. |
-| `dates`        | Encontros: title, description, location, rating (1-10), happened_at |
-| `tags`         | Tags por usuário (UNIQUE user_id + name, citext case-insensitive) |
+| `profiles`     | Sincronizado de `auth.users` via trigger. |
+| `spaces`       | Espaço de memórias. `archived_at` = somente leitura; `is_legacy` = registros antigos aguardando o autor decidir. |
+| `space_members`| Participação. `left_at` = acesso revogado (a linha é preservada). |
+| `space_invites`| Convites de uso único por espaço (só o hash do token). |
+| `dates`        | Encontros (informações compartilhadas). `user_id` = autor original. |
+| `memory_perspectives` | Lembrança individual de cada membro sobre um encontro. |
+| `memory_revisions` | Versões anteriores de encontros editados (somente administração). |
+| `tags`         | Tags por espaço (UNIQUE space_id + name, citext case-insensitive) |
 | `date_tags`    | Junction N:N |
-| `photos`       | Vinculado a date_id. Guarda `storage_path`, não URL. |
+| `photos`       | Vinculado a date_id. Guarda `storage_path`, não URL. `uploaded_by` = quem enviou. |
+| `notes`, `special_events`, `couple_dreams`, `weekly_answers`, `couple_comments` | Conteúdo do espaço (`space_id`). |
 
 ### RLS policies
 
 Todas as tabelas têm RLS ativado. Resumo:
 
-- **`profiles`** — usuário vê/edita apenas o próprio profile. Inserção só via trigger.
-- **`dates`** — `auth.uid() = user_id` em todas as operações; `WITH CHECK` impede transferência de propriedade.
-- **`tags`** — idem `dates`.
-- **`date_tags`** — RLS transitiva: `EXISTS` em `dates` (e em `tags` no INSERT).
-- **`photos`** — RLS transitiva via JOIN com `dates`.
-- **`storage.objects`** — escopo por pasta: `(storage.foldername(name))[1] = auth.uid()::text`.
+- **Leitura** — membro ativo do espaço (`is_space_member`), inclusive de espaço arquivado.
+- **Escrita** — membro ativo de espaço não arquivado (`can_write_space`).
+- **Encontros, fotos, tags** — qualquer membro cria e edita; só o autor oculta o encontro; foto é ocultada por quem enviou ou pelo autor do encontro.
+- **Lembranças individuais, notas, respostas, comentários** — todos leem; só o autor escreve.
+- **Espaços, membros e convites** — escrita somente por RPCs que validam o papel (responsável/participante).
+- **Nenhuma exclusão física** — tudo é `is_deleted` / `left_at` / `archived_at`.
+- **`storage.objects`** — `spaces/{space_id}/...` para membros; `drafts/{user_id}/...` para o próprio usuário; caminhos antigos liberados para membros do espaço do encontro da foto.
+
+Para validar as policies sem um projeto Supabase: `npm run test:db` (Postgres embutido).
 
 ### Limites enforced no banco
 
 | Limite | Onde |
 |---|---|
-| Máx 10 fotos por encontro     | Trigger `enforce_photo_limit_per_date` |
+| Máx 30 fotos por encontro     | Trigger `enforce_photo_limit_per_date` |
 | Máx 5MB por foto              | `storage.buckets.file_size_limit` |
 | MIMEs jpg/png/webp            | `storage.buckets.allowed_mime_types` |
 | `rating` entre 1 e 10         | `CHECK` constraint |

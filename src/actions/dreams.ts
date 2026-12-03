@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/require-user";
 import { validISODate } from "@/lib/calendar";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
+import { getWritableActiveSpace, READ_ONLY_SPACE_MESSAGE } from "@/lib/spaces/active-space";
 
 const categorySchema = z.enum(["viagem", "encontro", "aventura", "projeto", "outro"]);
 const statusSchema = z.enum(["sonho", "planejado", "realizado"]);
@@ -22,24 +23,13 @@ const dreamSchema = z.object({
 export type DreamInput = z.input<typeof dreamSchema>;
 export type DreamStatus = z.infer<typeof statusSchema>;
 
-async function currentCoupleId(userId: string): Promise<string | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("couple_members")
-    .select("couple_id").eq("user_id", userId).maybeSingle();
-  if (error) {
-    console.error("[actions/dreams] member lookup", error);
-    return null;
-  }
-  return data?.couple_id ?? null;
-}
-
 export async function saveDream(input: DreamInput): Promise<ActionResult<{ id: string }>> {
   const user = await requireUser();
   const parsed = dreamSchema.safeParse(input);
   if (!parsed.success) return fail("Confira os dados do sonho.", parsed.error.flatten().fieldErrors);
 
-  const coupleId = await currentCoupleId(user.id);
-  if (!coupleId) return fail("Crie ou participe de um espaço do casal para adicionar sonhos.");
+  const space = await getWritableActiveSpace();
+  if (!space) return fail(READ_ONLY_SPACE_MESSAGE);
   const { id, title, details, category, status, targetDate } = parsed.data;
   const values = {
     title,
@@ -54,7 +44,7 @@ export async function saveDream(input: DreamInput): Promise<ActionResult<{ id: s
     const { data, error } = await supabase.from("couple_dreams")
       .update(values)
       .eq("id", id)
-      .eq("couple_id", coupleId)
+      .eq("space_id", space.id)
       .eq("is_deleted", false)
       .select("id")
       .maybeSingle();
@@ -69,7 +59,7 @@ export async function saveDream(input: DreamInput): Promise<ActionResult<{ id: s
   }
 
   const { data, error } = await supabase.from("couple_dreams")
-    .insert({ ...values, couple_id: coupleId, created_by: user.id })
+    .insert({ ...values, space_id: space.id, created_by: user.id })
     .select("id")
     .single();
   if (error || !data) {
@@ -82,17 +72,17 @@ export async function saveDream(input: DreamInput): Promise<ActionResult<{ id: s
 }
 
 export async function changeDreamStatus(input: { id: string; status: DreamStatus }): Promise<ActionResult> {
-  const user = await requireUser();
+  await requireUser();
   const parsed = z.object({ id: z.string().uuid(), status: statusSchema }).safeParse(input);
   if (!parsed.success) return fail("Dados inválidos.");
-  const coupleId = await currentCoupleId(user.id);
-  if (!coupleId) return fail("Você não faz parte de um casal.");
+  const space = await getWritableActiveSpace();
+  if (!space) return fail(READ_ONLY_SPACE_MESSAGE);
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("couple_dreams")
     .update({ status: parsed.data.status })
     .eq("id", parsed.data.id)
-    .eq("couple_id", coupleId)
+    .eq("space_id", space.id)
     .eq("is_deleted", false)
     .select("id")
     .maybeSingle();
@@ -118,9 +108,9 @@ export async function deleteDream(input: { id: string }): Promise<ActionResult> 
   });
   if (error) {
     console.error("[actions/deleteDream]", error);
-    return fail("Não foi possível ocultar este plano. Confira a migration.");
+    return fail("Não foi possível ocultar este plano.");
   }
-  if (!data) return fail("Plano não encontrado ou sem permissão.");
+  if (!data) return fail("Somente quem criou o plano pode ocultá-lo.");
   revalidatePath("/dreams");
   revalidatePath("/home");
   return ok(undefined);

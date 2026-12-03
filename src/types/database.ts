@@ -22,8 +22,9 @@ export type Database = {
     Tables: {
       couple_dreams: {
         Row: {
+          space_id: string;
           id: string;
-          couple_id: string;
+          couple_id: string | null;
           created_by: string;
           title: string;
           details: string | null;
@@ -37,8 +38,9 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          space_id: string;
           id?: string;
-          couple_id: string;
+          couple_id?: string | null;
           created_by: string;
           title: string;
           details?: string | null;
@@ -52,8 +54,9 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          space_id?: string;
           id?: string;
-          couple_id?: string;
+          couple_id?: string | null;
           created_by?: string;
           title?: string;
           details?: string | null;
@@ -70,6 +73,7 @@ export type Database = {
       };
       special_events: {
         Row: {
+          space_id: string;
           id: string;
           user_id: string;
           couple_id: string | null;
@@ -84,6 +88,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          space_id: string;
           id?: string;
           user_id: string;
           couple_id?: string | null;
@@ -98,6 +103,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          space_id?: string;
           id?: string;
           user_id?: string;
           couple_id?: string | null;
@@ -115,8 +121,9 @@ export type Database = {
       };
       weekly_answers: {
         Row: {
+          space_id: string;
           id: string;
-          couple_id: string;
+          couple_id: string | null;
           user_id: string;
           week_start: string;
           content: string;
@@ -126,8 +133,9 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          space_id: string;
           id?: string;
-          couple_id: string;
+          couple_id?: string | null;
           user_id: string;
           week_start: string;
           content: string;
@@ -137,8 +145,9 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          space_id?: string;
           id?: string;
-          couple_id?: string;
+          couple_id?: string | null;
           user_id?: string;
           week_start?: string;
           content?: string;
@@ -151,8 +160,9 @@ export type Database = {
       };
       couple_comments: {
         Row: {
+          space_id: string;
           id: string;
-          couple_id: string;
+          couple_id: string | null;
           answer_id: string;
           parent_id: string | null;
           user_id: string;
@@ -163,8 +173,9 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          space_id: string;
           id?: string;
-          couple_id: string;
+          couple_id?: string | null;
           answer_id: string;
           parent_id?: string | null;
           user_id: string;
@@ -175,10 +186,118 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          space_id?: string;
           id?: string;
-          couple_id?: string;
+          couple_id?: string | null;
           answer_id?: string;
           parent_id?: string | null;
+          user_id?: string;
+          content?: string;
+          is_deleted?: boolean;
+          deleted_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      spaces: {
+        Row: {
+          id: string;
+          name: string;
+          cover_path: string | null;
+          created_by: string;
+          is_legacy: boolean;
+          archived_at: string | null;
+          archived_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          cover_path?: string | null;
+          created_by: string;
+          is_legacy?: boolean;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          cover_path?: string | null;
+          created_by?: string;
+          is_legacy?: boolean;
+          archived_at?: string | null;
+          archived_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      space_members: {
+        Row: {
+          space_id: string;
+          user_id: string;
+          role: "owner" | "member";
+          joined_at: string;
+          left_at: string | null;
+          removed_by: string | null;
+        };
+        Insert: {
+          space_id: string;
+          user_id: string;
+          role?: "owner" | "member";
+          joined_at?: string;
+          left_at?: string | null;
+          removed_by?: string | null;
+        };
+        Update: {
+          space_id?: string;
+          user_id?: string;
+          role?: "owner" | "member";
+          joined_at?: string;
+          left_at?: string | null;
+          removed_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "space_members_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      memory_perspectives: {
+        Row: {
+          id: string;
+          date_id: string;
+          space_id: string;
+          user_id: string;
+          content: string;
+          is_deleted: boolean;
+          deleted_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          date_id: string;
+          space_id?: string;
+          user_id?: string;
+          content: string;
+          is_deleted?: boolean;
+          deleted_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          date_id?: string;
+          space_id?: string;
           user_id?: string;
           content?: string;
           is_deleted?: boolean;
@@ -238,6 +357,7 @@ export type Database = {
       };
       dates: {
         Row: {
+          space_id: string;
           is_deleted: boolean;
           deleted_at: string | null;
           id: string;
@@ -251,6 +371,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          space_id: string;
           is_deleted?: boolean;
           deleted_at?: string | null;
           id?: string;
@@ -264,6 +385,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          space_id?: string;
           is_deleted?: boolean;
           deleted_at?: string | null;
           id?: string;
@@ -280,6 +402,7 @@ export type Database = {
       };
       tags: {
         Row: {
+          space_id: string;
           id: string;
           user_id: string;
           name: string;
@@ -287,6 +410,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          space_id: string;
           id?: string;
           user_id: string;
           name: string;
@@ -294,6 +418,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          space_id?: string;
           id?: string;
           user_id?: string;
           name?: string;
@@ -349,6 +474,7 @@ export type Database = {
       };
       notes: {
         Row: {
+          space_id: string;
           is_deleted: boolean;
           deleted_at: string | null;
           id: string;
@@ -360,6 +486,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          space_id: string;
           is_deleted?: boolean;
           deleted_at?: string | null;
           id?: string;
@@ -371,6 +498,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          space_id?: string;
           is_deleted?: boolean;
           deleted_at?: string | null;
           id?: string;
@@ -385,6 +513,7 @@ export type Database = {
       };
       photos: {
         Row: {
+          uploaded_by: string;
           is_deleted: boolean;
           deleted_at: string | null;
           id: string;
@@ -398,6 +527,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          uploaded_by?: string;
           is_deleted?: boolean;
           deleted_at?: string | null;
           id?: string;
@@ -411,6 +541,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          uploaded_by?: string;
           is_deleted?: boolean;
           deleted_at?: string | null;
           id?: string;
@@ -443,11 +574,64 @@ export type Database = {
       soft_delete_my_note: { Args: { p_note_id: string }; Returns: boolean };
       soft_delete_my_date: { Args: { p_date_id: string }; Returns: boolean };
       soft_delete_my_photo: { Args: { p_photo_id: string }; Returns: boolean };
-      create_my_couple: { Args: Record<string, never>; Returns: string };
-      issue_couple_invite: { Args: { p_token_hash: string }; Returns: string };
-      accept_couple_invite: { Args: { p_token_hash: string; p_share_previous: boolean }; Returns: string };
+      soft_delete_my_perspective: { Args: { p_perspective_id: string }; Returns: boolean };
+      like_note: { Args: { p_note_id: string }; Returns: number | null };
+      set_date_tags: { Args: { p_date_id: string; p_tag_names: string[] }; Returns: undefined };
+      create_space: { Args: { p_name: string }; Returns: string };
+      update_space: {
+        Args: { p_space_id: string; p_name: string; p_cover_path: string | null };
+        Returns: boolean;
+      };
+      get_space_members: {
+        Args: { p_space_id: string };
+        Returns: {
+          user_id: string;
+          full_name: string | null;
+          avatar_url: string | null;
+          role: "owner" | "member";
+          joined_at: string;
+          left_at: string | null;
+        }[];
+      };
+      create_space_invite: { Args: { p_space_id: string; p_token_hash: string }; Returns: string };
+      get_space_invite_preview: {
+        Args: { p_token_hash: string };
+        Returns: {
+          space_name: string;
+          inviter_name: string;
+          is_valid: boolean;
+          already_member: boolean;
+        }[];
+      };
+      accept_space_invite: { Args: { p_token_hash: string }; Returns: string };
+      list_space_invites: {
+        Args: { p_space_id: string };
+        Returns: {
+          id: string;
+          created_at: string;
+          expires_at: string;
+          accepted_at: string | null;
+          revoked_at: string | null;
+          accepted_by: string | null;
+        }[];
+      };
+      revoke_space_invite: { Args: { p_invite_id: string }; Returns: boolean };
+      leave_space: { Args: { p_space_id: string }; Returns: boolean };
+      remove_space_member: { Args: { p_space_id: string; p_user_id: string }; Returns: boolean };
+      archive_space: { Args: { p_space_id: string }; Returns: boolean };
+      move_legacy_records: {
+        Args: {
+          p_source: string;
+          p_target: string;
+          p_date_ids: string[];
+          p_note_ids: string[];
+          p_event_ids: string[];
+        };
+        Returns: { dates: number; notes: number; events: number };
+      };
       create_date_with_relations: {
         Args: {
+          p_space_id: string;
           p_title: string;
           p_description: string | null;
           p_location: string | null;
@@ -483,3 +667,6 @@ export type SpecialEventRow = Tables<"special_events">;
 export type WeeklyAnswerRow = Tables<"weekly_answers">;
 export type CoupleCommentRow = Tables<"couple_comments">;
 export type CoupleDreamRow = Tables<"couple_dreams">;
+export type SpaceRow = Tables<"spaces">;
+export type SpaceMemberRow = Tables<"space_members">;
+export type MemoryPerspectiveRow = Tables<"memory_perspectives">;

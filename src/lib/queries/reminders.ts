@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { requireUser } from "@/lib/auth/require-user";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 import { dayDifference, nextOccurrence, todayInAppTimeZone } from "@/lib/calendar";
 
 export interface DueReminder {
@@ -11,11 +11,12 @@ export interface DueReminder {
 }
 
 export async function getDueReminders(): Promise<DueReminder[]> {
-  await requireUser();
+  const space = await requireActiveSpace();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("special_events")
     .select("id,title,event_date,repeats_annually,remind_days_before")
+    .eq("space_id", space.id)
     .eq("is_deleted", false)
     .not("remind_days_before", "is", null)
     .limit(500);

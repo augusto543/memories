@@ -4,10 +4,12 @@ import { getDates } from "@/lib/queries/dates";
 import { DateCard } from "@/components/dates/date-card";
 import { DateCardSkeleton } from "@/components/dates/date-card-skeleton";
 import { EmptyDates } from "@/components/dates/empty-state";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 
 export const metadata: Metadata = { title: "Timeline" };
 
-export default function TimelinePage() {
+export default async function TimelinePage() {
+  const space = await requireActiveSpace();
   return (
     <div className="space-y-10">
       <header className="space-y-1">
@@ -18,7 +20,7 @@ export default function TimelinePage() {
           timeline
         </h1>
         <p className="text-sm text-muted-foreground">
-          Sua história, em ordem cronológica.
+          A história de “{space.name}”, em ordem cronológica.
         </p>
       </header>
 

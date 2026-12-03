@@ -200,7 +200,7 @@ export function RetrospectiveScreen({ data, latestYear }: {
         )}
       </section>
       <p className="text-xs text-muted-foreground">
-        Por privacidade, esta primeira versão mostra somente as lembranças ativas criadas pela sua conta. Ainda não reúne automaticamente o histórico privado do parceiro.
+        A retrospectiva reúne as lembranças ativas do espaço selecionado, registradas por qualquer pessoa dele. Outros espaços nunca entram na conta.
       </p>
     </div>
   );

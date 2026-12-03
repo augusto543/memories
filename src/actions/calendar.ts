@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/require-user";
 import { validISODate } from "@/lib/calendar";
+import { getWritableActiveSpace, READ_ONLY_SPACE_MESSAGE } from "@/lib/spaces/active-space";
 import { fail, ok, type ActionResult } from "@/lib/actions/result";
 
 const eventSchema = z.object({
@@ -14,31 +15,18 @@ const eventSchema = z.object({
   eventDate: z.string().refine(validISODate, "Data inválida"),
   repeatsAnnually: z.boolean(),
   remindDaysBefore: z.number().int().min(0).max(365).nullable(),
-  shareWithCouple: z.boolean(),
 });
 
 export type SpecialEventInput = z.input<typeof eventSchema>;
 
+/** Datas especiais pertencem ao espaço: todos os membros veem; o autor edita. */
 export async function saveSpecialEvent(input: SpecialEventInput): Promise<ActionResult<{ id: string }>> {
   const user = await requireUser();
   const parsed = eventSchema.safeParse(input);
   if (!parsed.success) return fail("Confira os dados do evento.", parsed.error.flatten().fieldErrors);
 
-  const { id, title, description, eventDate, repeatsAnnually, remindDaysBefore, shareWithCouple } = parsed.data;
+  const { id, title, description, eventDate, repeatsAnnually, remindDaysBefore } = parsed.data;
   const supabase = await createClient();
-  let coupleId: string | null = null;
-
-  if (shareWithCouple) {
-    const { data: membership, error: memberError } = await supabase
-      .from("couple_members")
-      .select("couple_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (memberError || !membership) {
-      return fail("Para compartilhar, você precisa participar de um casal.");
-    }
-    coupleId = membership.couple_id;
-  }
 
   const values = {
     title,
@@ -46,9 +34,9 @@ export async function saveSpecialEvent(input: SpecialEventInput): Promise<Action
     event_date: eventDate,
     repeats_annually: repeatsAnnually,
     remind_days_before: remindDaysBefore,
-    couple_id: coupleId,
   };
 
+  let savedId: string;
   if (id) {
     const { data, error } = await supabase
       .from("special_events")
@@ -63,24 +51,25 @@ export async function saveSpecialEvent(input: SpecialEventInput): Promise<Action
       return fail("Não foi possível atualizar a data especial.");
     }
     if (!data) return fail("Evento não encontrado ou sem permissão.");
+    savedId = data.id;
   } else {
+    const space = await getWritableActiveSpace();
+    if (!space) return fail(READ_ONLY_SPACE_MESSAGE);
     const { data, error } = await supabase
       .from("special_events")
-      .insert({ user_id: user.id, ...values })
+      .insert({ space_id: space.id, user_id: user.id, ...values })
       .select("id")
       .single();
     if (error || !data) {
       console.error("[actions/saveSpecialEvent] insert", error);
       return fail("Não foi possível criar o evento.");
     }
-    revalidatePath("/calendar");
-    revalidatePath("/home");
-    return ok({ id: data.id });
+    savedId = data.id;
   }
 
   revalidatePath("/calendar");
   revalidatePath("/home");
-  return ok({ id });
+  return ok({ id: savedId });
 }
 
 export async function deleteSpecialEvent(input: { id: string }): Promise<ActionResult> {

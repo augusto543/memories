@@ -21,8 +21,9 @@ const items: NavItem[] = [
   { href: "/interactions", label: "Entre nós", icon: MessagesSquare },
 ];
 
-export function BottomNav() {
+export function BottomNav({ canWrite }: { canWrite: boolean }) {
   const pathname = usePathname();
+  const visible = canWrite ? items : items.filter((it) => it.href !== "/dates/new");
 
   return (
     <nav
@@ -36,8 +37,8 @@ export function BottomNav() {
         "md:rounded-3xl md:shadow-2xl md:shadow-black/20",
       )}
     >
-      <ul className="grid grid-cols-6 md:flex md:gap-1 md:px-2 md:py-2">
-        {items.map((it) => {
+      <ul className={cn(canWrite ? "grid-cols-6" : "grid-cols-5", "grid md:flex md:gap-1 md:px-2 md:py-2")}>
+        {visible.map((it) => {
           const active =
             pathname === it.href ||
             (it.href !== "/dates/new" && pathname.startsWith(it.href));

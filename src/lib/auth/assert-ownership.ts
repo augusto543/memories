@@ -3,35 +3,36 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Verifica que o `dateId` existe e pertence ao usuário autenticado.
- * Lança next/notFound() se não — 404, sem vazar se o recurso existe ou não.
+ * Verifica que o encontro existe e é visível ao usuário (membro ativo do
+ * espaço dele). Lança notFound() caso contrário — 404, sem revelar se existe.
  *
- * Mesmo com RLS protegendo o backend, validamos no app porque:
- *   - O erro é explícito (404) em vez de "0 rows affected" silencioso.
- *   - Permite curto-circuitar antes de operações caras (upload, cascades).
- *   - Defense in depth: se um bug em policy passar, este guard ainda barra.
+ * A permissão de escrita (espaço não arquivado) é decidida pelo RLS no banco;
+ * este guard só curto-circuita antes de operações caras (upload).
  */
-export async function assertOwnsDate(dateId: string): Promise<void> {
+export async function assertCanAccessDate(
+  dateId: string,
+): Promise<{ space_id: string; user_id: string }> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("dates")
-    .select("id")
+    .select("id, space_id, user_id")
     .eq("id", dateId)
     .maybeSingle();
 
   if (error || !data) {
     notFound();
   }
+  return { space_id: data.space_id, user_id: data.user_id };
 }
 
-/** Versão para a foto: valida via JOIN transitivo com dates. */
-export async function assertOwnsPhoto(
+/** Versão para a foto: visível se o encontro dela for visível. */
+export async function assertCanAccessPhoto(
   photoId: string,
 ): Promise<{ storage_path: string; date_id: string }> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("photos")
-    .select("id, storage_path, date_id, dates!inner(user_id)")
+    .select("id, storage_path, date_id")
     .eq("id", photoId)
     .maybeSingle();
 

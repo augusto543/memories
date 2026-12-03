@@ -52,7 +52,7 @@ export async function UserMenu() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/couple"><Heart className="size-4" /><span>Nosso espaço</span></Link>
+          <Link href="/spaces"><Heart className="size-4" /><span>Espaços</span></Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/dashboard"><BarChart3 className="size-4" /><span>Resumo</span></Link>

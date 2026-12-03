@@ -33,13 +33,28 @@ export async function getSignedUrl(path: string): Promise<string | null> {
   return url || null;
 }
 
-/** Monta o storage_path canônico: {user_id}/{date_id}/{uuid}.{ext}. */
-export function buildStoragePath(
-  userId: string,
-  dateId: string,
+function safeExtension(filename: string): string {
+  const ext = filename.split(".").pop()?.toLowerCase() ?? "";
+  return /^[a-z0-9]{1,5}$/.test(ext) ? ext : "jpg";
+}
+
+/**
+ * Caminho de arquivo dentro de um espaço: spaces/{space_id}/{folder}/{uuid}.{ext}.
+ * O Storage só permite enviar para a pasta de um espaço em que o usuário
+ * participa (e que não está arquivado); todos os membros conseguem ler.
+ */
+export function buildSpaceStoragePath(
+  spaceId: string,
+  folder: string,
   filename: string,
 ): string {
-  const ext = filename.split(".").pop()?.toLowerCase() ?? "jpg";
-  const uuid = crypto.randomUUID();
-  return `${userId}/${dateId}/${uuid}.${ext}`;
+  return `spaces/${spaceId}/${folder}/${crypto.randomUUID()}.${safeExtension(filename)}`;
 }
+
+/** Rascunho antes de o encontro existir: drafts/{user_id}/{uuid}.{ext}. */
+export function buildDraftStoragePath(userId: string, filename: string): string {
+  return `drafts/${userId}/${crypto.randomUUID()}.${safeExtension(filename)}`;
+}
+
+// Caminhos antigos ({user_id}/{date_id}/...) continuam válidos: o Storage
+// libera a leitura para membros do espaço do encontro ao qual a foto pertence.

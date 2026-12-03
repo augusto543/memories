@@ -17,7 +17,7 @@ import type { EncounterCalendarItem } from "@/lib/queries/calendar";
 interface Props {
   today: string;
   viewerId: string;
-  hasCouple: boolean;
+  canWrite: boolean;
   events: SpecialEventRow[];
   encounters: EncounterCalendarItem[];
 }
@@ -29,12 +29,11 @@ interface Draft {
   eventDate: string;
   repeatsAnnually: boolean;
   remindDaysBefore: number | null;
-  shareWithCouple: boolean;
 }
 
 const blankDraft = (day: string): Draft => ({
   title: "", description: "", eventDate: day,
-  repeatsAnnually: false, remindDaysBefore: 3, shareWithCouple: false,
+  repeatsAnnually: false, remindDaysBefore: 3,
 });
 
 function dateLabel(day: string, options?: Intl.DateTimeFormatOptions): string {
@@ -43,7 +42,7 @@ function dateLabel(day: string, options?: Intl.DateTimeFormatOptions): string {
   }).format(toDateOnlyUTC(day));
 }
 
-export function CalendarScreen({ today, viewerId, hasCouple, events, encounters }: Props) {
+export function CalendarScreen({ today, viewerId, canWrite, events, encounters }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -106,7 +105,6 @@ export function CalendarScreen({ today, viewerId, hasCouple, events, encounters 
       eventDate: event.event_date,
       repeatsAnnually: event.repeats_annually,
       remindDaysBefore: event.remind_days_before,
-      shareWithCouple: event.couple_id !== null,
     });
     setEditing(true);
   }
@@ -202,10 +200,10 @@ export function CalendarScreen({ today, viewerId, hasCouple, events, encounters 
               <div><h2 className="font-display text-2xl">Dia selecionado</h2>
                 <p className="text-sm text-muted-foreground">{dateLabel(selectedDay)}</p>
               </div>
-              <button type="button" onClick={beginCreate}
+              {canWrite && <button type="button" onClick={beginCreate}
                 className="flex items-center gap-1 rounded-xl bg-primary px-3 py-2 text-xs text-primary-foreground">
                 <Plus className="size-4" /> Data
-              </button>
+              </button>}
             </div>
             {!selected.special.length && !selected.memories.length && (
               <p className="text-sm text-muted-foreground">Nenhum registro neste dia. Que tal criar uma data especial?</p>
@@ -216,9 +214,9 @@ export function CalendarScreen({ today, viewerId, hasCouple, events, encounters 
                 {event.description && <p className="text-xs whitespace-pre-wrap">{event.description}</p>}
                 <p className="text-xs text-muted-foreground">
                   {event.repeats_annually ? "Repete todo ano · " : ""}
-                  {event.couple_id ? "Compartilhado" : "Privado"}
+                  {event.user_id === viewerId ? "Criado por você" : "Criado por outra pessoa do espaço"}
                 </p>
-                {viewerId === event.user_id && <div className="flex gap-3 pt-1">
+                {canWrite && viewerId === event.user_id && <div className="flex gap-3 pt-1">
                   <button type="button" onClick={() => beginEdit(event)} className="text-xs underline">Editar</button>
                   <button type="button" disabled={pending} onClick={() => remove(event.id)} className="text-xs text-destructive">Apagar</button>
                 </div>}
@@ -269,10 +267,7 @@ export function CalendarScreen({ today, viewerId, hasCouple, events, encounters 
           <input type="checkbox" checked={draft.repeatsAnnually} onChange={(e) => setDraft((d) => ({...d,repeatsAnnually:e.target.checked}))} />
           Repetir todos os anos
         </label>
-        {hasCouple && <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={draft.shareWithCouple} onChange={(e) => setDraft((d) => ({...d,shareWithCouple:e.target.checked}))} />
-          Compartilhar com meu par
-        </label>}
+        <p className="text-xs text-muted-foreground">A data fica visível para todas as pessoas deste espaço.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={save} disabled={pending || !draft.title.trim() || !draft.eventDate}
             className="rounded-xl bg-primary px-5 py-2.5 text-sm text-primary-foreground disabled:opacity-50">
@@ -287,7 +282,7 @@ export function CalendarScreen({ today, viewerId, hasCouple, events, encounters 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-2xl">Próximas datas especiais</h2>
-          {!editing && <button type="button" onClick={beginCreate} className="flex gap-1 items-center text-sm text-primary"><Plus className="size-4" /> Adicionar</button>}
+          {canWrite && !editing && <button type="button" onClick={beginCreate} className="flex gap-1 items-center text-sm text-primary"><Plus className="size-4" /> Adicionar</button>}
         </div>
         {upcoming.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há datas futuras. Adicione uma lembrança importante para vocês.</p> :
           <div className="grid gap-3 md:grid-cols-2">
@@ -298,7 +293,7 @@ export function CalendarScreen({ today, viewerId, hasCouple, events, encounters 
                   <p className="text-xs text-muted-foreground">{dateLabel(next)} · {remaining === 0 ? "hoje" : "em " + remaining + " dias"}</p>
                   {event.repeats_annually && <span className="text-xs text-primary">Anual</span>}
                 </div>
-                {viewerId === event.user_id && <button aria-label={"Editar " + event.title} type="button" onClick={() => beginEdit(event)}
+                {canWrite && viewerId === event.user_id && <button aria-label={"Editar " + event.title} type="button" onClick={() => beginEdit(event)}
                   className="text-xs underline self-start">Editar</button>}
               </div>
             )}

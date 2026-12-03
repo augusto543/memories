@@ -7,6 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PhotoGallery } from "@/components/dates/photo-gallery";
 import { DeleteDateButton } from "@/components/dates/delete-date-button";
+import { PerspectivesSection } from "@/components/dates/perspectives-section";
+import { getDatePerspectives } from "@/lib/queries/perspectives";
+import { getSpaceMembers } from "@/lib/queries/spaces";
+import { getMySpaces } from "@/lib/spaces/active-space";
+import { requireUser } from "@/lib/auth/require-user";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -14,7 +19,15 @@ interface PageProps {
 
 export default async function DateDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const date = await getDateById(id);
+  const [user, date] = await Promise.all([requireUser(), getDateById(id)]);
+  const [perspectives, members, spaces] = await Promise.all([
+    getDatePerspectives(date.id),
+    getSpaceMembers(date.space_id),
+    getMySpaces(),
+  ]);
+  const space = spaces.find((s) => s.id === date.space_id);
+  const canWrite = !!space && !space.archivedAt;
+  const author = members.find((m) => m.userId === date.user_id);
 
   const dateLabel = format(new Date(date.happened_at), "EEEE, d 'de' MMMM 'de' yyyy", {
     locale: ptBR,
@@ -29,20 +42,25 @@ export default async function DateDetailPage({ params }: PageProps) {
             <span>Voltar</span>
           </Link>
         </Button>
-        <div className="flex items-center gap-1">
+        {canWrite && <div className="flex items-center gap-1">
           <Button asChild variant="ghost" size="icon">
             <Link href={`/dates/${date.id}/edit`} aria-label="Editar">
               <Edit className="size-4" />
             </Link>
           </Button>
-          <DeleteDateButton id={date.id} />
-        </div>
+          {date.user_id === user.id && <DeleteDateButton id={date.id} />}
+        </div>}
       </div>
 
       <header className="space-y-3">
         <p className="text-sm text-muted-foreground first-letter:uppercase">
           {dateLabel}
         </p>
+        {space && (
+          <p className="text-xs text-muted-foreground">
+            Em “{space.name}” · registrado por {date.user_id === user.id ? "você" : author?.name ?? "outra pessoa"}
+          </p>
+        )}
         <h1 className="font-display text-4xl tracking-tight">{date.title}</h1>
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           {date.location && (
@@ -81,6 +99,18 @@ export default async function DateDetailPage({ params }: PageProps) {
           {date.description}
         </article>
       )}
+
+      <PerspectivesSection
+        dateId={date.id}
+        viewerId={user.id}
+        canWrite={canWrite}
+        people={members.map((m) => ({
+          userId: m.userId, name: m.name, avatarUrl: m.avatarUrl, active: !m.leftAt,
+        }))}
+        entries={perspectives.map((p) => ({
+          userId: p.user_id, content: p.content, updatedAt: p.updated_at,
+        }))}
+      />
     </div>
   );
 }

@@ -1,16 +1,17 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { requireUser } from "@/lib/auth/require-user";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 import type { TagRow } from "@/types/database";
 
-/** Lista todas as tags do usuário (pra autocomplete em forms). */
-export async function getTags(): Promise<TagRow[]> {
-  await requireUser();
+/** Tags de um espaço (padrão: o selecionado), para autocomplete. */
+export async function getTags(spaceId?: string): Promise<TagRow[]> {
+  const targetSpace = spaceId ?? (await requireActiveSpace()).id;
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("tags")
     .select("*")
+    .eq("space_id", targetSpace)
     .order("name", { ascending: true });
 
   if (error) {

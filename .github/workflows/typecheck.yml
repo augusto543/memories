@@ -25,3 +25,5 @@ jobs:
         run: npm ci
       - name: TypeScript
         run: npm run type-check
+      - name: Database policies (embedded Postgres)
+        run: npm run test:db

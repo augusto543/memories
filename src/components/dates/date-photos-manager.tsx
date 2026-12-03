@@ -25,6 +25,8 @@ export interface ExistingPhoto {
   id: string;
   url: string;
   isCover: boolean;
+  /** Quem enviou a foto ou criou o encontro pode removê-la. */
+  canDelete: boolean;
 }
 
 export function DatePhotosManager({
@@ -107,7 +109,7 @@ export function DatePhotosManager({
           // Preview imediato via objectURL; a URL assinada chega no próximo refresh.
           const url = URL.createObjectURL(upload);
           previewUrls.current.add(url);
-          added.push({ id: res.data.id, url, isCover: false });
+          added.push({ id: res.data.id, url, isCover: false, canDelete: true });
         } catch {
           toast.error(`${file.name}: não foi possível enviar essa foto.`);
         } finally {
@@ -224,14 +226,18 @@ export function DatePhotosManager({
               ) : (
                 <span />
               )}
-              <button
-                type="button"
-                onClick={() => setPendingRemove(p.id)}
-                className="rounded-full bg-white/15 p-1 text-white hover:bg-destructive hover:text-destructive-foreground"
-                aria-label="Remover foto"
-              >
-                <Trash2 className="size-3" />
-              </button>
+              {p.canDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setPendingRemove(p.id)}
+                  className="rounded-full bg-white/15 p-1 text-white hover:bg-destructive hover:text-destructive-foreground"
+                  aria-label="Remover foto"
+                >
+                  <Trash2 className="size-3" />
+                </button>
+              ) : (
+                <span />
+              )}
             </div>
           </div>
         ))}

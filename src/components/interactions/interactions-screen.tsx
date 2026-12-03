@@ -15,7 +15,8 @@ import type { WeeklyAnswerRow, CoupleCommentRow } from "@/types/database";
 
 interface Props {
   viewerId: string;
-  coupleId: string | null;
+  canWrite: boolean;
+  memberCount: number;
   weekStart: string;
   question: string;
   answers: WeeklyAnswerRow[];
@@ -28,7 +29,7 @@ function shortDate(date: string): string {
   }).format(new Date(date + "T00:00:00Z"));
 }
 
-export function InteractionsScreen({ viewerId, coupleId, weekStart, question, answers, comments }: Props) {
+export function InteractionsScreen({ viewerId, canWrite, memberCount, weekStart, question, answers, comments }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const mine = answers.find((a) => a.week_start === weekStart && a.user_id === viewerId);
@@ -57,26 +58,18 @@ export function InteractionsScreen({ viewerId, coupleId, weekStart, question, an
     });
   }
 
-  if (!coupleId) return (
-    <div className="mx-auto max-w-2xl space-y-5 py-8">
-      <h1 className="font-display italic text-4xl md:text-5xl text-gradient">entre nós</h1>
-      <div className="rounded-3xl border bg-card p-6 space-y-4">
-        <Heart className="size-9 text-primary" />
-        <h2 className="font-display text-2xl">Um cantinho só de vocês</h2>
-        <p className="text-sm text-muted-foreground">Crie seu espaço do casal e convide seu par. Depois vocês poderão responder à pergunta da semana, comentar e conversar aqui.</p>
-        <Link href="/couple" className="inline-block rounded-xl bg-primary px-5 py-3 text-sm text-primary-foreground">
-          Ir para nosso espaço
-        </Link>
-      </div>
-    </div>
-  );
-
   return (
     <div className="mx-auto max-w-3xl space-y-9">
       <header className="space-y-2">
         <span className="text-xs uppercase tracking-[0.2em] text-primary">nosso espaço de conversa</span>
         <h1 className="font-display italic text-4xl md:text-6xl text-gradient">entre nós</h1>
-        <p className="text-sm text-muted-foreground">Uma pergunta nova a cada segunda-feira. As respostas e conversas ficam visíveis apenas para os integrantes do casal.</p>
+        <p className="text-sm text-muted-foreground">Uma pergunta nova a cada segunda-feira. As respostas e conversas ficam visíveis apenas para as pessoas deste espaço.</p>
+        {memberCount < 2 && canWrite && (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Heart className="size-4 text-primary" />
+            Você está sozinho neste espaço. <Link href="/spaces" className="underline text-primary">Convide alguém</Link> para conversarem aqui.
+          </p>
+        )}
       </header>
 
       <section className="rounded-3xl border border-primary/20 bg-primary/5 p-5 sm:p-7 space-y-5">
@@ -85,7 +78,7 @@ export function InteractionsScreen({ viewerId, coupleId, weekStart, question, an
           <span>A partir de {shortDate(weekStart)}</span>
         </div>
         <h2 className="font-display italic text-2xl md:text-3xl leading-snug">{question}</h2>
-        <label className="block space-y-2 text-sm">
+        {canWrite && <><label className="block space-y-2 text-sm">
           <span>{mine ? "Sua resposta (você pode editar)" : "O que você pensa?"}</span>
           <textarea className="w-full resize-y rounded-2xl border bg-background p-4 outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             placeholder="Escreva do seu jeito..." value={answerText} maxLength={1500}
@@ -97,7 +90,7 @@ export function InteractionsScreen({ viewerId, coupleId, weekStart, question, an
             className="inline-flex gap-2 items-center rounded-xl bg-primary px-5 py-2.5 text-sm text-primary-foreground disabled:opacity-50">
             <Send className="size-4" /> {pending ? "Salvando..." : mine ? "Atualizar" : "Enviar resposta"}
           </button>
-        </div>
+        </div></>}
       </section>
 
       <section className="space-y-4">
@@ -105,7 +98,7 @@ export function InteractionsScreen({ viewerId, coupleId, weekStart, question, an
         {currentAnswers.length === 0 && <p className="text-sm text-muted-foreground">Ainda não há respostas esta semana. Que tal começar?</p>}
         <div className="space-y-5">
           {currentAnswers.map((answer) => (
-            <AnswerCard key={answer.id} answer={answer} viewerId={viewerId}
+            <AnswerCard key={answer.id} answer={answer} viewerId={viewerId} canWrite={canWrite}
               comments={comments.filter((c) => c.answer_id === answer.id)}
               onDelete={() => removeAnswer(answer.id)} pending={pending} />
           ))}
@@ -120,7 +113,7 @@ export function InteractionsScreen({ viewerId, coupleId, weekStart, question, an
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Semana de {shortDate(week)}</p>
               <h3 className="font-display italic text-xl">{questionForWeek(week)}</h3>
               {answers.filter((a) => a.week_start === week).map((answer) => (
-                <AnswerCard key={answer.id} answer={answer} viewerId={viewerId}
+                <AnswerCard key={answer.id} answer={answer} viewerId={viewerId} canWrite={canWrite}
                   comments={comments.filter((c) => c.answer_id === answer.id)}
                   onDelete={() => removeAnswer(answer.id)} pending={pending} />
               ))}
@@ -132,9 +125,10 @@ export function InteractionsScreen({ viewerId, coupleId, weekStart, question, an
   );
 }
 
-function AnswerCard({ answer, viewerId, comments, onDelete, pending }: {
+function AnswerCard({ answer, viewerId, canWrite, comments, onDelete, pending }: {
   answer: WeeklyAnswerRow;
   viewerId: string;
+  canWrite: boolean;
   comments: CoupleCommentRow[];
   onDelete: () => void;
   pending: boolean;
@@ -144,21 +138,22 @@ function AnswerCard({ answer, viewerId, comments, onDelete, pending }: {
     <article className="rounded-3xl border bg-card p-5 sm:p-6 space-y-4">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs uppercase tracking-wider text-primary">{mine ? "Você" : "Seu par"}</span>
-        {mine && <button type="button" onClick={onDelete} disabled={pending}
+        {mine && canWrite && <button type="button" onClick={onDelete} disabled={pending}
           className="inline-flex items-center gap-1 text-xs text-destructive" aria-label="Apagar minha resposta">
           <Trash2 className="size-3.5" /> Apagar
         </button>}
       </div>
       <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{answer.content}</p>
-      <CommentThread answerId={answer.id} comments={comments} viewerId={viewerId} />
+      <CommentThread answerId={answer.id} comments={comments} viewerId={viewerId} canWrite={canWrite} />
     </article>
   );
 }
 
-function CommentThread({ answerId, comments, viewerId }: {
+function CommentThread({ answerId, comments, viewerId, canWrite }: {
   answerId: string;
   comments: CoupleCommentRow[];
   viewerId: string;
+  canWrite: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -192,11 +187,11 @@ function CommentThread({ answerId, comments, viewerId }: {
       <div key={comment.id} className={"rounded-xl p-3 space-y-1 " + (isReply ? "ml-5 bg-muted/30 border-l-2 border-primary/20" : "bg-muted/50")}>
         <div className="flex gap-3 items-center justify-between">
           <span className="text-xs font-semibold">{mine ? "Você" : "Seu par"}</span>
-          {mine && <button type="button" onClick={() => remove(comment.id)} disabled={pending}
+          {mine && canWrite && <button type="button" onClick={() => remove(comment.id)} disabled={pending}
             aria-label="Apagar comentário" className="text-xs text-destructive">Apagar</button>}
         </div>
         <p className="text-sm whitespace-pre-wrap break-words">{comment.content}</p>
-        {!isReply && <button type="button" onClick={() => setReplyTo(comment.id)}
+        {!isReply && canWrite && <button type="button" onClick={() => setReplyTo(comment.id)}
           className="text-xs text-primary underline-offset-4 hover:underline">Responder</button>}
       </div>
     );
@@ -213,7 +208,7 @@ function CommentThread({ answerId, comments, viewerId }: {
           {comments.filter((c) => c.parent_id === comment.id).map((reply) => oneComment(reply, true))}
         </div>
       ))}
-      {replyTo && <div className="flex justify-between gap-2 text-xs text-primary">
+      {canWrite && <>{replyTo && <div className="flex justify-between gap-2 text-xs text-primary">
         <span>Respondendo a um comentário</span>
         <button type="button" onClick={() => setReplyTo(null)} className="underline">Cancelar resposta</button>
       </div>}
@@ -229,7 +224,7 @@ function CommentThread({ answerId, comments, viewerId }: {
           className="rounded-xl border border-primary/30 px-4 py-2 text-sm text-primary disabled:opacity-50">
           {pending ? "Enviando..." : replyTo ? "Enviar resposta" : "Comentar"}
         </button>
-      </div>
+      </div></>}
     </div>
   );
 }

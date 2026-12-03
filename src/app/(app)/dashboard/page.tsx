@@ -12,16 +12,18 @@ import { DateCard } from "@/components/dates/date-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRating } from "@/lib/utils";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const space = await requireActiveSpace();
   return (
     <div className="space-y-8">
       <div>
         <h1 className="font-display text-4xl tracking-tight">Dashboard</h1>
         <p className="text-sm text-muted-foreground">
-          Um resumo da sua história.
+          Um resumo da história de “{space.name}”.
         </p>
       </div>
 

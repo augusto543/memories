@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { requireUser } from "@/lib/auth/require-user";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 
 export interface HomeStats {
   totalDates: number;
@@ -22,15 +22,16 @@ export interface HomeStats {
  * que múltiplos RPCs.
  */
 export async function getHomeData(): Promise<HomeStats> {
-  await requireUser();
+  const space = await requireActiveSpace();
   const supabase = await createClient();
 
   const [datesRes, photosCountRes, tagsRes] = await Promise.all([
-    supabase.from("dates").select("id, title, rating, location, happened_at").eq("is_deleted", false),
-    supabase.from("photos").select("id", { count: "exact", head: true }).eq("is_deleted", false),
+    supabase.from("dates").select("id, title, rating, location, happened_at").eq("space_id", space.id).eq("is_deleted", false),
+    supabase.from("photos").select("id, dates!inner(space_id)", { count: "exact", head: true }).eq("dates.space_id", space.id).eq("is_deleted", false),
     supabase
       .from("date_tags")
-      .select("tag:tags ( name )")
+      .select("tag:tags ( name ), dates!inner(space_id)")
+      .eq("dates.space_id", space.id)
       .eq("is_deleted", false),
   ]);
 

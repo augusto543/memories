@@ -3,10 +3,12 @@ import { Suspense } from "react";
 import { getAllNotes } from "@/lib/queries/notes";
 import { NotesBrowser } from "@/components/notes/notes-browser";
 import { Skeleton } from "@/components/ui/skeleton";
+import { requireActiveSpace } from "@/lib/spaces/active-space";
 
 export const metadata: Metadata = { title: "Notas" };
 
-export default function NotesPage() {
+export default async function NotesPage() {
+  const space = await requireActiveSpace();
   return (
     <div className="space-y-10">
       <header className="space-y-1">
@@ -17,20 +19,20 @@ export default function NotesPage() {
           notinhas
         </h1>
         <p className="text-sm text-muted-foreground">
-          Todas as memórias que você guardou, em um só lugar.
+          Todas as notinhas deste espaço, em um só lugar.
         </p>
       </header>
 
       <Suspense fallback={<NotesSkeleton />}>
-        <NotesSection />
+        <NotesSection viewerId={space.viewerId} canWrite={space.canWrite} />
       </Suspense>
     </div>
   );
 }
 
-async function NotesSection() {
+async function NotesSection({ viewerId, canWrite }: { viewerId: string; canWrite: boolean }) {
   const notes = await getAllNotes();
-  return <NotesBrowser notes={notes} />;
+  return <NotesBrowser notes={notes} viewerId={viewerId} canWrite={canWrite} />;
 }
 
 function NotesSkeleton() {

@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { NoteRow } from "@/types/database";
 
-export function NoteCard({ note }: { note: NoteRow }) {
+export function NoteCard({ note, viewerId, canWrite }: { note: NoteRow; viewerId: string; canWrite: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [deleted, setDeleted] = useState(false);
@@ -30,6 +30,7 @@ export function NoteCard({ note }: { note: NoteRow }) {
   // Retrigger da animação do coração a cada clique (sem toggle).
   const [pulse, setPulse] = useState(0);
   const meta = note.mood ? MOOD_META[note.mood] : null;
+  const mine = note.user_id === viewerId;
   const when = formatDistanceToNow(new Date(note.created_at), {
     locale: ptBR,
     addSuffix: true,
@@ -83,6 +84,7 @@ export function NoteCard({ note }: { note: NoteRow }) {
       <button
         type="button"
         onClick={onLike}
+        disabled={!canWrite}
         aria-label="Curtir nota"
         className={cn(
           "absolute right-4 top-4 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs",
@@ -132,15 +134,15 @@ export function NoteCard({ note }: { note: NoteRow }) {
       </p>
 
       <div className="mt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <time dateTime={note.created_at}>{when}</time>
-        <button
+        <time dateTime={note.created_at}>{when}{!mine && " · por outra pessoa do espaço"}</time>
+        {mine && canWrite && <button
           onClick={() => setConfirmOpen(true)}
           disabled={pending}
           aria-label="Apagar nota"
           className="opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1 rounded-full hover:bg-destructive/10 hover:text-destructive"
         >
           <X className="size-3.5" />
-        </button>
+        </button>}
       </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
